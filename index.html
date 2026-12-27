@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>واتساب شاهان</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<script>
+/* ===== ضع بيانات مشروعك هنا (Supabase > Project Settings > API) =====
+   المفتاح العام فقط (anon أو publishable). لا تضع المفتاح السري هنا أبدًا.
+   إذا تركتها فارغة تعمل الصفحة كمعاينة ببيانات تجريبية. */
+const SUPABASE_URL = "";
+const SUPABASE_KEY = "";
+</script>
+<style>
+:root{--ink:#10272c;--mut:#5c7074;--line:#d9e2e1;--bg:#eef3f2;--card:#fff;--deep:#0c4a52;--teal:#13757d;--soft:#dff0ee;--gold:#d99a1c;--goldsoft:#fdf1d6;--bad:#b3352b;--badsoft:#fbe6e3;--r:12px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.65 Tajawal,"Segoe UI",Tahoma,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+h1{font-size:26px;font-weight:800;margin:0;line-height:1.3}h2{font-size:18px;font-weight:700;margin:0 0 12px}
+p{margin:0}.mut{color:var(--mut)}.sm{font-size:14px}.num{direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}
+.app{display:grid;grid-template-columns:220px minmax(0,1fr);min-height:100vh}
+nav{background:var(--deep);color:#fff;padding:24px 12px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh}
+.brand{font-size:22px;font-weight:800;padding:0 12px 20px;line-height:1.3}.brand small{display:block;font-size:14px;font-weight:500;color:#b9d8d7}
+nav button{background:none;border:0;color:#d5e8e7;text-align:start;padding:10px 12px;border-radius:8px;cursor:pointer;display:flex;justify-content:space-between;align-items:center}
+nav button:hover{background:#ffffff14}nav button[aria-current=page]{background:#fff;color:var(--deep);font-weight:700}
+nav .out{margin-top:auto}
+.badge{background:var(--gold);color:#231700;border-radius:20px;padding:0 8px;font-size:13px;font-weight:700}
+main{padding:28px;max-width:1120px;width:100%}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:20px}
+.demo{background:var(--goldsoft);padding:8px 28px;font-size:14px;grid-column:1/-1}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:20px;margin-bottom:16px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:0;padding:0}
+.stats>div{padding:18px 20px;border-inline-start:1px solid var(--line)}.stats>div:first-child{border:0}
+.stats b{display:block;font-size:30px;font-weight:800;line-height:1.2}
+.btn{background:var(--teal);color:#fff;border:1px solid var(--teal);border-radius:8px;padding:8px 18px;font-weight:700;cursor:pointer;min-height:42px}
+.btn:hover{background:var(--deep)}.btn.ghost{background:#fff;color:var(--teal);border-color:var(--line)}.btn.ghost:hover{background:var(--soft)}
+.btn.warn{background:#fff;color:var(--bad);border-color:var(--line)}.btn:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+label{display:block;font-weight:700;margin-bottom:14px}label>input,label>select,label>textarea{display:block;width:100%;margin-top:4px;font-weight:500}
+input,select,textarea{border:1px solid #b9c8c7;border-radius:8px;padding:8px 12px;background:#fff;min-height:42px;max-width:100%}
+textarea{min-height:120px;resize:vertical}
+label.chk{display:flex;gap:10px;align-items:flex-start;font-weight:500}label.chk input{width:20px;min-height:20px;margin:3px 0 0;flex:none}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.two{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:20px;align-items:start}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse}th{font-size:14px;color:var(--mut);font-weight:500;text-align:start;padding:8px 10px;white-space:nowrap}
+td{padding:10px;border-top:1px solid var(--line);vertical-align:middle}
+.tag{display:inline-block;background:var(--soft);color:var(--deep);border-radius:6px;padding:0 8px;font-size:14px;white-space:nowrap}
+.tag.g{background:var(--goldsoft);color:#6b4700}.tag.b{background:var(--badsoft);color:var(--bad)}.tag.n{background:#e9eeee;color:var(--mut)}
+.bar{height:10px;background:#e4ebea;border-radius:6px;overflow:hidden;display:flex;margin:12px 0 8px}.bar i{display:block;height:100%;background:var(--teal)}.bar i.f{background:var(--bad)}
+.counts{display:flex;gap:18px;flex-wrap:wrap;font-size:15px}.counts b{font-weight:800}
+.bubble{background:#fff;border-radius:10px;padding:10px 12px;white-space:pre-wrap;overflow-wrap:anywhere;box-shadow:0 1px 1px #0002}
+.phone{background:#e3dccf;border-radius:var(--r);padding:18px}.phone .bt{background:#fff;color:#0a7cc4;text-align:center;border-radius:8px;padding:6px;margin-top:4px;font-size:15px}
+.ph{background:#cfd9d8;border-radius:6px;padding:28px 0;text-align:center;color:var(--mut);margin-bottom:8px;font-size:14px}
+.chat{display:grid;grid-template-columns:300px minmax(0,1fr);height:calc(100vh - 150px);min-height:420px;padding:0;overflow:hidden}
+.list{overflow:auto;border-inline-end:1px solid var(--line)}.list button{display:block;width:100%;text-align:start;background:none;border:0;border-bottom:1px solid var(--line);padding:12px 16px;cursor:pointer}
+.list button:hover,.list button[aria-current=true]{background:var(--soft)}.list .l{display:flex;justify-content:space-between;gap:8px}.list p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.conv{display:flex;flex-direction:column;min-width:0;min-height:0}.conv header{padding:12px 16px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:8px}
+.msgs{flex:1;overflow:auto;padding:16px;background:#f3f1ec;display:flex;flex-direction:column;gap:8px}
+.msgs .bubble{max-width:75%}.msgs .in{align-self:flex-start}.msgs .outm{align-self:flex-end;background:#d9f3e4}.msgs small{display:block;color:var(--mut);font-size:13px}
+.conv form{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)}.conv form input{flex:1;min-width:0}
+.back,.mob{display:none}td:first-child{white-space:nowrap}dialog td:first-child{white-space:normal}
+.empty{text-align:center;padding:40px 20px;color:var(--mut)}
+dialog{border:0;border-radius:14px;padding:24px;width:min(520px,calc(100vw - 32px));color:inherit}dialog::backdrop{background:#0c2a2e99}
+#toast{position:fixed;bottom:24px;inset-inline-start:24px;background:var(--ink);color:#fff;border-radius:8px;padding:12px 18px;max-width:min(420px,calc(100vw - 48px));z-index:9}
+#toast.bad{background:var(--bad)}
+.login{min-height:100vh;display:grid;place-items:center;background:var(--deep);padding:20px}.login form{background:#fff;border-radius:14px;padding:32px;width:min(380px,100%)}.login h1{margin-bottom:20px}
+@media(max-width:820px){.app{display:block;padding-bottom:70px}nav{position:fixed;inset:auto 0 0;height:auto;flex-direction:row;padding:6px;z-index:5;gap:0}.brand,nav .out{display:none}
+nav button{flex:1;justify-content:center;padding:10px 0;font-size:13px;gap:2px}main{padding:18px 14px}.demo{padding:8px 14px}.two,.chat{grid-template-columns:minmax(0,1fr)}
+.stats{grid-template-columns:1fr 1fr}.stats>div:nth-child(odd){border:0}.stats>div:nth-child(n+3){border-top:1px solid var(--line)}
+.chat{height:calc(100vh - 170px)}.chat.open .list,.chat:not(.open) .conv{display:none}.back,.mob{display:inline-block}#toast{bottom:84px}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<div id="toast" role="status" hidden></div>
+<script type="module">
+/* ---------- أدوات ---------- */
+const $ = s => document.querySelector(s);
+function h(tag, props = {}, ...kids) {
+  const [name, ...cls] = tag.split("."), el = document.createElement(name || "div");
+  if (cls.length) el.className = cls.join(" ");
+  for (const [k, v] of Object.entries(props ?? {})) {
+    if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else if (k in el && k !== "list") el[k] = v; else if (v != null) el.setAttribute(k, v);
+  }
+  el.append(...kids.flat(9).filter(x => x != null && x !== false).map(x => x instanceof Node ? x : String(x)));
+  return el;
+}
+const nf = n => Number(n ?? 0).toLocaleString("en-US");
+const when = d => new Date(d).toLocaleString("ar-SA-u-ca-gregory-nu-latn", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+const phoneEl = p => p ? h("span.num", {}, "+" + p) : h("span.mut", {}, "رقم مخفي");
+let toastT; function toast(msg, bad) { const t = $("#toast"); t.textContent = msg; t.className = bad ? "bad" : ""; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, bad ? 8000 : 3500); }
+async function busy(btn, fn) { btn.disabled = true; try { return await fn(); } catch (e) { toast(e.message, true); } finally { btn.disabled = false; } }
+function normPhone(raw) {
+  let d = String(raw ?? "").replace(/[٠-٩]/g, c => c.charCodeAt(0) - 1632).replace(/[۰-۹]/g, c => c.charCodeAt(0) - 1776).replace(/\D/g, "").replace(/^00/, "");
+  if (/^05\d{8}$/.test(d)) d = "966" + d.slice(1); else if (/^5\d{8}$/.test(d)) d = "966" + d; else if (/^96605\d{8}$/.test(d)) d = "966" + d.slice(4);
+  return /^9665\d{8}$/.test(d) ? d : null;
+}
+/* يقرأ CSV أو نسخ مباشر من إكسل */
+function parseRows(text) {
+  text = text.replace(/^\ufeff/, "");
+  const first = text.split("\n")[0], sep = ["\t", ";", ","].sort((a, b) => first.split(b).length - first.split(a).length)[0];
+  const rows = [[""]]; let q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i], r = rows.at(-1);
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { r[r.length - 1] += '"'; i++; } else q = false; } else r[r.length - 1] += c; }
+    else if (c === '"' && r.at(-1) === "") q = true;
+    else if (c === sep) r.push(""); else if (c === "\n") rows.push([""]); else if (c !== "\r") r[r.length - 1] += c;
+  }
+  const data = rows.filter(r => r.some(x => x.trim())); if (!data.length) return [];
+  const n = Math.max(...data.map(r => r.length)), score = i => data.filter(r => normPhone(r[i])).length;
+  const pc = [...Array(n).keys()].sort((a, b) => score(b) - score(a))[0];
+  if (!score(pc)) return [];
+  const header = !normPhone(data[0][pc]) && !/\d{6}/.test(data[0][pc] ?? "");
+  let nc = header ? data[0].findIndex((x, i) => i !== pc && /name|اسم/i.test(x)) : -1;
+  if (nc < 0) nc = [...Array(n).keys()].find(i => i !== pc && data.slice(header ? 1 : 0).some(r => /[A-Za-z\u0600-\u06ff]{2}/.test(r[i] ?? ""))) ?? -1;
+  return data.slice(header ? 1 : 0).map(r => ({ phone: r[pc] ?? "", name: nc >= 0 ? r[nc] ?? "" : "" }));
+}
+
+/* ---------- الاتصال ---------- */
+const DEMO = !SUPABASE_URL;
+let sb, api, me;
+async function connect() {
+  if (DEMO) { api = demoApi(); return; }
+  const { createClient } = await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm");
+  sb = createClient(SUPABASE_URL, SUPABASE_KEY);
+  api = {
+    async db(fn, p = {}) { const { data, error } = await sb.rpc(fn, { p }); if (error) throw new Error(error.message); return data; },
+    async wa(action, p = {}) {
+      const { data, error } = await sb.functions.invoke("wa-admin", { body: { action, ...p } });
+      if (error) { let m; try { m = (await error.context.json()).error; } catch {} throw new Error(m || "تعذر الاتصال بخادم واتساب. تأكد من نشر الدالة wa-admin."); }
+      return data.data;
+    }
+  };
+}
+
+/* ---------- الهيكل ---------- */
+const PAGES = { home: ["الرئيسية", home], contacts: ["العملاء", contacts], campaigns: ["الحملات", campaigns], inbox: ["المحادثات", inbox], templates: ["القوالب", templates, 1], settings: ["الإعدادات", settings, 1] };
+let page = "home", timer, unread = 0, running = null;
+const admin = () => me?.role === "admin";
+function shell() {
+  $("#root").replaceChildren(h(".app", {}, DEMO && h(".demo", {}, "معاينة ببيانات تجريبية. لا يُرسل أي شيء، والتغييرات لا تُحفظ."),
+    h("nav", { "aria-label": "الأقسام" }), h("main", { id: "main" })));
+  go(page);
+}
+function drawNav() {
+  $("nav").replaceChildren(...[h(".brand", {}, "شاهان", h("small", {}, "منصة واتساب")),
+    ...Object.entries(PAGES).filter(([, p]) => !p[2] || admin()).map(([k, p]) =>
+      h("button", { onclick: () => go(k), "aria-current": k === page ? "page" : null }, p[0], k === "inbox" && unread > 0 && h("span.badge", {}, nf(unread)))),
+    !DEMO && h("button.out", { onclick: async () => { running = null; await sb.auth.signOut(); login(); } }, "تسجيل الخروج")].filter(Boolean));
+}
+let visit = 0;
+async function go(k) {
+  page = k; clearInterval(timer); drawNav(); const v = ++visit;
+  $("#main").replaceChildren(h("p.mut", {}, "جاري التحميل…"));
+  try { const els = await PAGES[k][1](); if (v === visit) $("#main").replaceChildren(...els.flat(9).filter(Boolean)); }
+  catch (e) { if (v === visit) $("#main").replaceChildren(h(".card.empty", {}, h("p", {}, e.message), h("br"), h("button.btn.ghost", { onclick: () => go(k) }, "إعادة المحاولة"))); }
+}
+const every = (ms, fn) => { const v = visit; clearInterval(timer); timer = setInterval(() => v === visit && !document.hidden && fn().catch(() => {}), ms); };
+const head = (t, ...a) => h(".top", {}, h("h1", {}, t), h(".row", {}, a));
+function modal(title, ...kids) { const d = h("dialog", { onclose: () => d.remove() }, h("h2", {}, title), kids); document.body.append(d); d.showModal(); return d; }
+function ask(title, text, yes) { return new Promise(r => { let ok = false; const d = modal(title, h("p", {}, text), h("br"), h(".row", {}, h("button.btn", { onclick: () => { ok = true; d.close(); } }, yes), h("button.btn.ghost", { onclick: () => d.close() }, "رجوع"))); d.addEventListener("close", () => r(ok)); }); }
+
+/* ---------- الرئيسية ---------- */
+async function home() {
+  const [d, list] = await Promise.all([api.db("dashboard"), api.db("campaigns_list")]);
+  unread = d.unread; drawNav();
+  const left = Math.max(0, d.daily_limit - d.used_24h);
+  return [head("الرئيسية", admin() && h("button.btn", { onclick: () => newCampaign() }, "حملة جديدة")),
+    h(".card.stats", {}, [[d.contacts, "عميل في القائمة"], [d.eligible, "يمكن الإرسال لهم"], [left, `متبقٍ اليوم من ${nf(d.daily_limit)}`], [d.opted_out, "أوقفوا الرسائل"]].map(([n, t]) => h("div", {}, h("b", {}, nf(n)), h("span.mut.sm", {}, t)))),
+    d.contacts === 0 && h(".card.empty", {}, h("p", {}, "ابدأ برفع قائمة عملائك."), h("br"), admin() && h("button.btn", { onclick: importDialog }, "رفع العملاء")),
+    h("h2", {}, "آخر الحملات"), list.length ? list.slice(0, 3).map(c => campCard(c)) : h(".card.empty", {}, "لا توجد حملات بعد."),
+    !DEMO && h("button.btn.ghost.mob", { onclick: () => $("nav .out").click() }, "تسجيل الخروج")];
+}
+
+/* ---------- العملاء ---------- */
+let cq = { q: "", tag: "", offset: 0 };
+async function contacts() {
+  const box = h("div"), sel = h("select", { "aria-label": "الوسم", onchange: e => { cq.tag = e.target.value; cq.offset = 0; load(); } });
+  let deb, seq = 0;
+  async function load() {
+    const n = ++seq, d = await api.db("contacts_list", cq); if (n !== seq) return;
+    sel.replaceChildren(h("option", { value: "" }, "كل الوسوم"), ...d.tags.map(t => h("option", { value: t, selected: t === cq.tag }, t)));
+    box.replaceChildren(d.rows.length ? h("div", {}, h(".tw", {}, h("table", {}, h("thead", {}, h("tr", {}, ["الاسم", "الجوال", "الوسوم", "الحالة", ""].map(x => h("th", {}, x)))),
+      h("tbody", {}, d.rows.map(c => h("tr", {}, h("td", {}, c.name || h("span.mut", {}, "بلا اسم")), h("td", {}, phoneEl(c.phone)), h("td", {}, h(".row", {}, c.tags.map(t => h("span.tag", {}, t)))),
+        h("td", {}, c.opted_out_at ? h("span.tag.b", {}, "أوقف الرسائل") : c.consent ? h("span.tag", {}, "موافق") : h("span.tag.n", {}, "بلا موافقة")),
+        h("td", {}, !c.opted_out_at && h("button.btn.ghost", { onclick: async e => { const b = e.currentTarget; if (await ask("إيقاف الرسائل", `لن تصل أي حملة إلى ${c.name || "+" + c.phone}. لا يمكن إعادته إلا إذا أرسل العميل «اشتراك».`, "إيقاف")) await busy(b, async () => { await api.db("contact_optout", { id: c.id }); await load(); }); } }, "إيقاف"))))))),
+      h(".row", { style: "margin-top:14px" }, h("button.btn.ghost", { disabled: cq.offset === 0, onclick: () => { cq.offset -= 50; load(); } }, "السابق"), h("span.mut.sm", {}, `${nf(cq.offset + 1)} إلى ${nf(cq.offset + d.rows.length)} من ${nf(d.total)}`), h("button.btn.ghost", { disabled: cq.offset + 50 >= d.total, onclick: () => { cq.offset += 50; load(); } }, "التالي")))
+      : h(".empty", {}, cq.q || cq.tag ? "لا توجد نتائج." : "لم ترفع عملاء بعد."));
+  }
+  await load();
+  return [head("العملاء", admin() && h("button.btn", { onclick: importDialog }, "رفع عملاء")),
+    h(".card", {}, h(".row", { style: "margin-bottom:12px" }, h("input", { type: "search", placeholder: "ابحث بالاسم أو الرقم", "aria-label": "بحث", value: cq.q, oninput: e => { cq.q = e.target.value; cq.offset = 0; clearTimeout(deb); deb = setTimeout(load, 300); } }), sel), box)];
+}
+function importDialog() {
+  let rows = []; const info = h("p.mut", {}), tag = h("input", { value: "عملاء شاهان", maxLength: 40 }), ok = h("input", { type: "checkbox" }), go1 = h("button.btn", { disabled: true }, "رفع");
+  const area = h("textarea", { placeholder: "محمد\t0501234567", oninput: () => read(area.value) });
+  function read(t) { rows = parseRows(t); const good = new Set(rows.map(r => normPhone(r.phone)).filter(Boolean)).size; info.textContent = rows.length ? `${nf(good)} رقم صالح من ${nf(rows.length)} صف` : t.trim() ? "لم أجد أرقام جوال سعودية." : ""; go1.disabled = !good; }
+  const file = h("input", { type: "file", accept: ".csv,.txt,.tsv", onchange: async () => { const b = await file.files[0]?.arrayBuffer(); if (!b) return; let t; try { t = new TextDecoder("utf-8", { fatal: true }).decode(b); } catch { t = new TextDecoder("windows-1256").decode(b); } area.value = ""; read(t); } });
+  const d = modal("رفع العملاء", h("label", {}, "انسخ عمودي الاسم والجوال من إكسل والصقهما هنا", area), h("label", {}, "أو اختر ملف CSV", file), info, h("br"),
+    h("label", {}, "وسم القائمة", tag), h("label.chk", {}, ok, h("span", {}, "هؤلاء العملاء وافقوا على استقبال عروض شاهان أو سبق أن تعاملوا معه. بدون هذا التأكيد يُحفظون ولا تصلهم الحملات.")), h(".row", {}, go1, h("button.btn.ghost", { onclick: () => d.close() }, "إلغاء")));
+  go1.onclick = () => busy(go1, async () => {
+    const sum = { added: 0, updated: 0, invalid: 0, opted_out: 0 };
+    const seen = new Set(), uniq = rows.filter(r => { const p = normPhone(r.phone); if (!p) { sum.invalid++; return false; } return !seen.has(p) && seen.add(p); });
+    for (let i = 0; i < uniq.length; i += 500) { const r = await api.db("contacts_import", { rows: uniq.slice(i, i + 500), tag: tag.value, consent: ok.checked }); for (const k in sum) sum[k] += r[k]; info.textContent = `رُفع ${nf(Math.min(i + 500, uniq.length))} من ${nf(uniq.length)}`; }
+    d.close(); toast(`أُضيف ${nf(sum.added)}، وحُدّث ${nf(sum.updated)}، وتُجاهل ${nf(sum.invalid)} رقم غير صالح.`); go("contacts");
+  });
+}
+
+/* ---------- الحملات ---------- */
+const ST = { ready: ["جاهزة", "n"], sending: ["جاري الإرسال", ""], paused: ["متوقفة", "g"], done: ["مكتملة", ""] };
+function campCard(c) {
+  const pct = n => 100 * n / Math.max(1, c.total) + "%", live = running === c.id;
+  return h(".card", { "data-camp": c.id }, h(".top", { style: "margin:0" }, h("div", {}, h(".row", {}, h("h2", { style: "margin:0" }, c.name), h("span.tag." + (ST[c.status][1] || "x"), {}, c.status === "sending" && !live ? "بانتظار الاستكمال" : ST[c.status][0])), h("p.mut.sm", {}, `${c.tag || "كل العملاء"} · ${when(c.created_at)}`)),
+      admin() && c.status !== "done" && h(".row", {}, live ? h("button.btn.warn", { onclick: e => busy(e.currentTarget, async () => { running = null; await api.db("campaign_set_status", { id: c.id, status: "paused" }); await refreshCamps(); }) }, "إيقاف مؤقت")
+        : h("button.btn", { disabled: running != null, onclick: () => startCampaign(c) }, c.queued === c.total ? "ابدأ الإرسال" : "استكمال"))),
+    c.pause_reason && h("p", { style: "color:var(--bad);margin-top:8px" }, c.pause_reason),
+    h(".bar", { role: "img", "aria-label": `أُرسل ${c.accepted} من ${c.total}` }, h("i", { style: `width:${pct(c.accepted)}` }), h("i.f", { style: `width:${pct(c.failed + c.unknown)}` })),
+    h(".counts", {}, [["أُرسلت", c.accepted], ["وصلت", c.delivered], ["قُرئت", c.read], ["لم تصل", c.failed], ["غير مؤكدة", c.unknown], ["بالانتظار", c.queued]].filter(([, n], i) => i < 4 || n > 0).map(([t, n]) => h("span", {}, h("b", {}, nf(n)), " " + t)),
+      c.failed + c.unknown > 0 && h("button.btn.ghost", { style: "min-height:0;padding:0 10px", onclick: () => failures(c) }, "عرض الأسباب")));
+}
+async function failures(c) { const f = await api.db("campaign_failures", { id: c.id }).catch(e => (toast(e.message, true), [])); modal("رسائل لم تصل أو لم تتأكد", h(".tw", { style: "max-height:50vh;overflow:auto" }, h("table", {}, h("tbody", {}, f.map(x => h("tr", {}, h("td", {}, x.name || "بلا اسم", h("br"), phoneEl(x.phone)), h("td.sm", {}, x.error || "")))))), h("form", { method: "dialog" }, h("button.btn.ghost", {}, "إغلاق"))); }
+async function refreshCamps() { if (page !== "campaigns") return; const v = visit, l = await api.db("campaigns_list"); if (v === visit && $("#camps")) $("#camps").replaceChildren(...l.map(campCard)); }
+async function campaigns() {
+  const l = await api.db("campaigns_list"); every(8000, refreshCamps);
+  return [head("الحملات", admin() && h("button.btn", { onclick: newCampaign }, "حملة جديدة")), h("div", { id: "camps" }, l.length ? l.map(campCard) : h(".card.empty", {}, "لا توجد حملات بعد."))];
+}
+async function startCampaign(c) {
+  if (!await ask("بدء الإرسال", `سترسل «${c.name}» إلى ${nf(c.queued)} عميل ضمن الحد اليومي. الرسائل المرسلة لا تُسحب، وتحسب Meta رسومها. أبقِ هذه الصفحة مفتوحة حتى ينتهي الإرسال.`, "أرسل الآن")) return;
+  try {
+    await api.db("campaign_set_status", { id: c.id, status: "sending" }); running = c.id; await (page === "campaigns" ? refreshCamps() : go("campaigns"));
+    while (running === c.id) {
+      const r = await api.wa("send_batch", { id: c.id });
+      if (r.state !== "sending" && r.state !== "waiting") { running = null; toast({ done: "اكتمل الإرسال.", limit: "وصلت للحد اليومي. استكمل بعد 24 ساعة.", stopped: "توقف الإرسال: " + r.reason, paused: "توقف الإرسال." }[r.state] ?? "توقف الإرسال.", r.state === "stopped"); }
+      await refreshCamps(); await new Promise(z => setTimeout(z, r.state === "waiting" ? 20000 : 800));
+    }
+  } catch (e) { running = null; toast(e.message, true); refreshCamps().catch(() => {}); }
+}
+window.addEventListener("beforeunload", e => { if (running != null && !DEMO) e.preventDefault(); });
+
+const comp = (t, k) => t.components?.find(c => c.type === k);
+const vars = s => [...new Set([...(s ?? "").matchAll(/\{\{\s*(\w+)\s*\}\}/g)].map(m => m[1]))];
+function unsupported(t) {
+  const hd = comp(t, "HEADER"), bt = comp(t, "BUTTONS")?.buttons ?? [];
+  if (t.components?.some(c => !["HEADER", "BODY", "FOOTER", "BUTTONS"].includes(c.type))) return "نوع القالب غير مدعوم";
+  if (hd?.format === "LOCATION" || (hd?.format === "TEXT" && vars(hd.text).length)) return "رأس القالب متغير";
+  if (bt.some(b => !["QUICK_REPLY", "URL", "PHONE_NUMBER"].includes(b.type) || vars(b.url).length)) return "زر القالب متغير";
+  return "";
+}
+function preview(t, val = {}, url) {
+  const hd = comp(t, "HEADER"), body = (comp(t, "BODY")?.text ?? "").replace(/\{\{\s*(\w+)\s*\}\}/g, (m, k) => val[k] === "@name" ? "محمد" : val[k] || m);
+  const media = hd && hd.format !== "TEXT";
+  return h(".phone", {}, h(".bubble", {}, media && (hd.format === "IMAGE" && /^https:/.test(url ?? "") ? h("img", { src: url, alt: "", style: "width:100%;border-radius:6px;margin-bottom:8px;display:block" }) : h(".ph", {}, { IMAGE: "صورة", VIDEO: "فيديو", DOCUMENT: "ملف" }[hd.format])),
+    hd?.format === "TEXT" && h("b", {}, hd.text + "\n"), body, comp(t, "FOOTER") && h("p.mut.sm", {}, comp(t, "FOOTER").text)), (comp(t, "BUTTONS")?.buttons ?? []).map(b => h(".bt", {}, b.text)));
+}
+async function newCampaign() {
+  page = "campaigns"; clearInterval(timer); drawNav(); const v = ++visit; $("#main").replaceChildren(h("p.mut", {}, "جاري تحميل القوالب…"));
+  let ts, cl; try { [ts, cl] = await Promise.all([api.wa("templates"), api.db("contacts_list", { offset: 0 })]); } catch (e) { toast(e.message, true); return go("campaigns"); }
+  if (v !== visit) return;
+  ts = ts.filter(t => t.status === "APPROVED" && t.category !== "AUTHENTICATION");
+  if (!ts.length) { $("#main").replaceChildren(head("حملة جديدة"), h(".card.empty", {}, h("p", {}, "تحتاج قالبًا معتمدًا من Meta قبل الإرسال."), h("br"), h("button.btn", { onclick: () => go("templates") }, "إنشاء قالب"))); return; }
+  let t = null, val = {}, url = "";
+  const name = h("input", { maxLength: 80, placeholder: "عرض الغداء" }), tpl = h("select", { onchange: () => pick() }, ts.map((x, i) => h("option", { value: i, disabled: !!unsupported(x) }, `${x.name} (${x.language})${unsupported(x) ? " - " + unsupported(x) : ""}`)));
+  const tag = h("select", { onchange: count }, h("option", { value: "" }, "كل العملاء"), cl.tags.map(x => h("option", { value: x }, x))), aud = h("p.mut", { "aria-live": "polite" }), fields = h("div"), pv = h("div"), tel = h("input", { type: "tel", placeholder: "05XXXXXXXX", dir: "ltr", "aria-label": "رقم التجربة" });
+  async function count() { try { const a = await api.db("audience", { tag: tag.value }); aud.textContent = `ستصل إلى ${nf(a.eligible)} عميل. مستبعدون: ${nf(a.no_consent)} بلا موافقة، ${nf(a.opted_out)} أوقفوا الرسائل. الرسوم التقريبية ${nf(Math.round(a.eligible * 0.2159))} ريال قبل الضريبة بسعر أكتوبر 2026.`; } catch (e) { aud.textContent = e.message; } }
+  const draw = () => pv.replaceChildren(preview(t, val, url));
+  function pick() {
+    t = ts[tpl.value]; if (!t || unsupported(t)) { t = null; fields.replaceChildren(); pv.replaceChildren(); return; } val = {}; url = "";
+    const media = comp(t, "HEADER"), need = media && media.format !== "TEXT";
+    fields.replaceChildren(...vars(comp(t, "BODY")?.text).map((k, i) => { if (i === 0) val[k] = "@name";
+      const txt = h("input", { placeholder: "النص الثابت", hidden: i === 0, "aria-label": `نص المتغير ${k}`, oninput: () => { val[k] = txt.value; draw(); } });
+      return h("label", {}, `المتغير {{${k}}}`, h("select", { onchange: e => { const n = e.target.value === "n"; txt.hidden = n; val[k] = n ? "@name" : txt.value; draw(); } }, h("option", { value: "n", selected: i === 0 }, "اسم العميل"), h("option", { value: "t", selected: i > 0 }, "نص ثابت")), txt); }),
+      ...(need ? [h("label", {}, `رابط ${{ IMAGE: "الصورة", VIDEO: "الفيديو", DOCUMENT: "الملف" }[media.format]} (https)`, h("input", { type: "url", dir: "ltr", oninput: e => { url = e.target.value.trim(); draw(); } }))] : []));
+    draw();
+  }
+  const build = () => {
+    if (!t) throw new Error("اختر قالبًا"); const media = comp(t, "HEADER"), need = media && media.format !== "TEXT", keys = vars(comp(t, "BODY")?.text);
+    if (keys.some(k => !val[k]?.trim())) throw new Error("املأ كل متغيرات القالب"); if (need && !/^https:\/\//.test(url)) throw new Error("أضف رابط الملف ويبدأ بـ https");
+    return { name: name.value, template_name: t.name, template_lang: t.language, body_text: comp(t, "BODY")?.text ?? "", params: keys.map(k => ({ key: k, value: val[k] })), named_params: t.parameter_format === "NAMED", header_type: need ? media.format.toLowerCase() : null, header_url: need ? url : null, tag: tag.value };
+  };
+  tpl.value = ts.findIndex(x => !unsupported(x)); pick(); count();
+  $("#main").replaceChildren(head("حملة جديدة", h("button.btn.ghost", { onclick: () => go("campaigns") }, "رجوع")), h(".two", {},
+    h(".card", {}, h("label", {}, "اسم الحملة", name), h("label", {}, "القالب", tpl), fields, h("label", {}, "ترسل إلى", tag), aud, h("br"),
+      h("button.btn", { onclick: e => busy(e.currentTarget, async () => { if (!name.value.trim()) throw new Error("اكتب اسم الحملة"); const r = await api.db("campaign_create", build()); toast(`حُفظت الحملة لـ ${nf(r.recipients)} عميل. لم يبدأ الإرسال بعد.`); go("campaigns"); }) }, "حفظ الحملة")),
+    h("div", {}, pv, h(".card", { style: "margin-top:16px" }, h("h2", {}, "جرّب على جوالك أولًا"), h(".row", {}, tel, h("button.btn.ghost", { onclick: e => busy(e.currentTarget, async () => { const p = normPhone(tel.value); if (!p) throw new Error("رقم غير صالح"); await api.wa("test", { phone: p, campaign: build() }); toast("أُرسلت رسالة التجربة."); }) }, "إرسال تجربة"))))));
+}
+
+/* ---------- المحادثات ---------- */
+let open = null;
+async function inbox() {
+  const list = h(".list"), conv = h(".conv"), chat = h(".card.chat", {}, list, conv); let last = ""; open = null;
+  const load = async () => { const l = await api.db("inbox"); unread = l.filter(c => c.unread).length; drawNav();
+    list.replaceChildren(...(l.length ? l.map(c => h("button", { onclick: () => show(c.id), "aria-current": c.id === open ? "true" : null }, h(".l", {}, h("b", {}, c.name || (c.phone ? "+" + c.phone : "عميل")), c.unread > 0 && h("span.badge", {}, nf(c.unread))), h("p.mut.sm", {}, c.preview || ""), h("span.mut.sm", {}, when(c.last_message_at)))) : [h(".empty", {}, "ستظهر ردود العملاء هنا.")])); };
+  async function show(id, quiet) {
+    if (!quiet) { open = id; last = ""; } const t = await api.db("thread", { id }).catch(e => (quiet || toast(e.message, true), null)); if (!t || open !== id) return;
+    chat.classList.add("open"); const key = JSON.stringify([t.messages, t.can_reply, t.opted_out_at]); if (key === last) return; last = key;
+    const old = conv.querySelector("form input"), draft = quiet ? old?.value ?? "" : "", focus = document.activeElement === old && old;
+    const inp = h("input", { placeholder: "اكتب ردك", value: draft, "aria-label": "الرد", maxLength: 4000 }), sbtn = h("button.btn", {}, "إرسال");
+    const box = h(".msgs", {}, t.messages.map(m => h(".bubble." + (m.direction === "in" ? "in" : "outm"), {}, m.body, h("small", {}, when(m.created_at) + (m.direction === "out" ? " · " + ({ accepted: "أُرسلت", sent: "أُرسلت", delivered: "وصلت", read: "قُرئت", failed: "لم تصل" }[m.status] ?? "") : "")))));
+    conv.replaceChildren(h("header", {}, h("div", {}, h("b", {}, t.name || "عميل"), h("br"), phoneEl(t.phone), t.opted_out_at && h("span.tag.b", { style: "margin-inline-start:8px" }, "أوقف الرسائل")), h("button.btn.ghost.back", { onclick: () => { open = null; chat.classList.remove("open"); } }, "رجوع")), box,
+      t.can_reply ? h("form", { onsubmit: e => { e.preventDefault(); busy(sbtn, async () => { if (!inp.value.trim()) return; await api.wa("reply", { id, text: inp.value }); inp.value = ""; await show(id, true); }); } }, inp, sbtn) : h("p.mut.sm", { style: "padding:12px 16px" }, "مرت 24 ساعة على آخر رسالة من العميل. يمكنك الرد عندما يراسلك مجددًا."));
+    box.scrollTop = box.scrollHeight; if (focus) inp.focus(); if (!quiet) load().catch(() => {});
+  }
+  await load(); conv.append(h(".empty", {}, "اختر محادثة."));
+  every(8000, async () => { await load(); if (open) await show(open, true); });
+  return [head("المحادثات"), chat];
+}
+
+/* ---------- القوالب ---------- */
+const TS = { APPROVED: ["معتمد", "x"], PENDING: ["قيد المراجعة", "g"], REJECTED: ["مرفوض", "b"], PAUSED: ["موقوف", "b"], DISABLED: ["معطل", "b"] };
+async function templates() {
+  const l = await api.wa("templates");
+  return [head("القوالب", h("button.btn", { onclick: tplDialog }, "قالب جديد")), l.length ? h("div", { style: "display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:16px;align-items:start" }, l.map(t => h(".card", { style: "margin:0" }, h(".row", { style: "margin-bottom:12px;justify-content:space-between" }, h("b.num", { style: "overflow-wrap:anywhere" }, t.name), h("span.tag." + (TS[t.status]?.[1] ?? "n"), {}, TS[t.status]?.[0] ?? t.status)), preview(t)))) : h(".card.empty", {}, "لا توجد قوالب بعد.")];
+}
+function tplDialog() {
+  const n = h("input", { dir: "ltr", placeholder: "shahan_lunch_offer" }), b = h("textarea", { maxLength: 1024, value: "مرحبًا {{1}} 👋\nجهّزنا لك في شاهان عرضًا على أطباقنا الفارسية: [تفاصيل العرض] حتى [التاريخ].\n📍 الواحة سكوير، طريق عثمان بن عفان" }), u = h("input", { type: "url", dir: "ltr", placeholder: "https://" }), ut = h("input", { maxLength: 25, value: "الموقع" }), s = h("button.btn", {}, "إرسال للاعتماد");
+  const d = modal("قالب جديد", h("label", {}, "اسم القالب بالإنجليزية", n), h("label", {}, "النص. {{1}} مكان اسم العميل", b), h("label", {}, "رابط الزر (اختياري)", u), h("label", {}, "نص الزر", ut), h("p.mut.sm", {}, "يُضاف زر «إيقاف الرسائل» تلقائيًا. القوالب التي فيها صورة تُنشأ من WhatsApp Manager ثم تظهر هنا."), h("br"), h(".row", {}, s, h("button.btn.ghost", { onclick: () => d.close() }, "إلغاء")));
+  s.onclick = () => busy(s, async () => { if (/\[.*?\]/.test(b.value)) throw new Error("استبدل ما بين الأقواس [ ] بتفاصيل العرض"); if (vars(b.value).some(k => k !== "1")) throw new Error("استخدم {{1}} فقط"); if (u.value && !/^https:\/\//.test(u.value)) throw new Error("الرابط يبدأ بـ https"); await api.wa("template_create", { name: n.value.trim(), body: b.value, url: u.value.trim(), url_text: ut.value }); d.close(); toast("أُرسل القالب إلى Meta للمراجعة."); go("templates"); });
+}
+
+/* ---------- الإعدادات ---------- */
+async function settings() {
+  const d = await api.db("dashboard"), info = h("div", {}, "جاري فحص الرقم…"), lim = h("input", { type: "number", min: 1, max: 1000000, value: d.daily_limit, dir: "ltr" });
+  const check = () => api.wa("phone_info").then(p => info.replaceChildren(...[h("p", {}, h("b", {}, p.verified_name || ""), " ", h("span.num", {}, p.display_phone_number)), h("p.mut", {}, `جودة الرقم: ${{ GREEN: "عالية", YELLOW: "متوسطة", RED: "منخفضة" }[p.quality_rating] ?? "غير محددة"}`), p.whatsapp_business_manager_messaging_limit && h("p.mut", {}, "الحد لدى Meta: ", h("span.num", {}, String(p.whatsapp_business_manager_messaging_limit)))].filter(Boolean))).catch(e => info.replaceChildren(h("p", { style: "color:var(--bad)" }, e.message)));
+  check();
+  return [head("الإعدادات"), h(".card", {}, h("h2", {}, "رقم شاهان"), info, h("br"), h("button.btn.ghost", { onclick: e => busy(e.currentTarget, async () => { await api.wa("subscribe"); toast("فُعّل استقبال الرسائل."); }) }, "تفعيل استقبال الرسائل")),
+    h(".card", {}, h("h2", {}, "الحد اليومي"), h("label", {}, "أقصى عدد عملاء خلال 24 ساعة", lim), h("p.mut.sm", {}, "ضعه أقل من حد Meta إذا كانت علاماتكم الأخرى ترسل من نفس المحفظة، لأن الحد مشترك."), h("br"), h("button.btn", { onclick: e => busy(e.currentTarget, async () => { const n = Number(lim.value); if (!Number.isInteger(n) || n < 1) throw new Error("اكتب رقمًا صحيحًا"); await api.db("settings_save", { daily_limit: n }); toast("حُفظ الحد اليومي."); }) }, "حفظ"))];
+}
+
+/* ---------- الدخول ---------- */
+function login() {
+  clearInterval(timer); visit++; me = null; const em = h("input", { type: "email", autocomplete: "username", required: true, dir: "ltr" }), pw = h("input", { type: "password", autocomplete: "current-password", required: true, dir: "ltr" }), b = h("button.btn", { style: "width:100%" }, "دخول");
+  $("#root").replaceChildren(h(".login", {}, h("form", { onsubmit: e => { e.preventDefault(); busy(b, async () => { const { error } = await sb.auth.signInWithPassword({ email: em.value, password: pw.value }); if (error) throw new Error("البريد أو كلمة المرور غير صحيحة"); await enter(); }); } }, h("h1", {}, "منصة واتساب شاهان"), h("label", {}, "البريد", em), h("label", {}, "كلمة المرور", pw), b)));
+}
+async function enter() { me = await api.db("me"); if (!me) { await sb.auth.signOut(); login(); throw new Error("حسابك غير مضاف كموظف في المنصة."); } page = "home"; shell(); }
+
+/* ---------- بيانات المعاينة ---------- */
+function demoApi() {
+  me = { name: "معاينة", role: "admin" }; const now = Date.now(), ago = m => new Date(now - m * 6e4).toISOString();
+  const nm = ["عميل تجريبي 1", "عميل تجريبي 2", "عميل تجريبي 3", "عميل تجريبي 4", "عميل تجريبي 5", "عميل تجريبي 6"];
+  let cs = Array.from({ length: 180 }, (_, i) => ({ id: i + 1, name: nm[i] ?? (i % 9 ? `عميل تجريبي ${i + 1}` : ""), phone: "9665000" + String(10000 + i), tags: [i % 3 ? "عملاء شاهان" : "جلسات خارجية"], consent: i % 10 !== 4, opted_out_at: i % 25 === 7 ? ago(999) : null })), lim = 250, used = 46;
+  const zero = { failed: 0, unknown: 0, skipped: 0, accepted: 0, delivered: 0, read: 0, pause_reason: null };
+  let cps = [{ ...zero, id: 1, name: "عرض الغداء (مثال)", tag: "جلسات خارجية", status: "done", created_at: ago(1500), total: 48, queued: 0, accepted: 46, delivered: 43, read: 31, failed: 2 }];
+  let th = [1, 2].map(i => ({ id: i, name: nm[i - 1], phone: cs[i - 1].phone, unread: i === 1 ? 1 : 0, can_reply: i === 1, opted_out_at: null, messages: [{ id: 1, direction: "out", body: "مثال على رسالة حملة أرسلتها المنصة.", status: "read", created_at: ago(i * 700) }, { id: 2, direction: "in", body: i === 1 ? "هل يوجد حجز اليوم مساءً؟" : "شكرًا لكم", created_at: ago(i * 690) }] }));
+  let tp = [{ name: "shahan_lunch", language: "ar", status: "APPROVED", category: "MARKETING", components: [{ type: "HEADER", format: "IMAGE" }, { type: "BODY", text: "مرحبًا {{1}} 👋\nعرض الغداء في شاهان: {{2}}\n📍 الواحة سكوير، طريق عثمان بن عفان" }, { type: "BUTTONS", buttons: [{ type: "URL", text: "الموقع", url: "https://example.com" }, { type: "QUICK_REPLY", text: "إيقاف الرسائل" }] }] }, { name: "shahan_welcome", language: "ar", status: "PENDING", category: "MARKETING", components: [{ type: "BODY", text: "أهلًا {{1}}، يسعدنا استقبالك في شاهان." }] }];
+  const el = t => cs.filter(c => !t || c.tags.includes(t)), good = c => c.consent && !c.opted_out_at;
+  const db = {
+    dashboard: () => ({ contacts: cs.length, eligible: cs.filter(good).length, opted_out: cs.filter(c => c.opted_out_at).length, unread: th.filter(t => t.unread).length, daily_limit: lim, used_24h: used }),
+    contacts_list: p => { const f = el(p.tag).filter(c => !p.q || c.name.includes(p.q) || c.phone.includes(p.q.replace(/^0/, ""))); return { total: f.length, tags: [...new Set(cs.flatMap(c => c.tags))], rows: f.slice(p.offset, p.offset + 50) }; },
+    contacts_import: p => { let a = 0, u = 0; for (const r of p.rows) { const ph = normPhone(r.phone), x = cs.find(c => c.phone === ph); if (x) { u++; x.consent ||= p.consent; if (p.tag && !x.tags.includes(p.tag)) x.tags.push(p.tag); } else { a++; cs.unshift({ id: cs.length + 1, name: r.name, phone: ph, tags: p.tag ? [p.tag] : [], consent: p.consent, opted_out_at: null }); } } return { added: a, updated: u, invalid: 0, opted_out: 0 }; },
+    contact_optout: p => { cs.find(c => c.id === p.id).opted_out_at = ago(0); },
+    audience: p => { const f = el(p.tag); return { eligible: f.filter(good).length, no_consent: f.filter(c => !c.consent && !c.opted_out_at).length, opted_out: f.filter(c => c.opted_out_at).length }; },
+    campaign_create: p => { const n = el(p.tag).filter(good).length; cps.unshift({ ...zero, id: cps.length + 1, name: p.name, tag: p.tag, status: "ready", created_at: ago(0), total: n, queued: n }); return { recipients: n }; },
+    campaigns_list: () => structuredClone(cps), campaign_set_status: p => { Object.assign(cps.find(c => c.id === p.id), { status: p.status, pause_reason: null }); },
+    campaign_failures: () => [{ name: nm[3], phone: cs[3].phone, error: "131026: تعذر التسليم (مثال)" }, { name: nm[5], phone: cs[5].phone, error: "131049: حد الرسائل التسويقية للعميل (مثال)" }],
+    inbox: () => th.map(t => ({ ...t, preview: t.messages.at(-1).body, last_message_at: t.messages.at(-1).created_at })), thread: p => { const t = th.find(x => x.id === p.id); t.unread = 0; return structuredClone(t); }, settings_save: p => { lim = p.daily_limit; }
+  };
+  const wa = {
+    templates: () => tp, template_create: p => { tp.push({ name: p.name, language: "ar", status: "PENDING", category: "MARKETING", components: [{ type: "BODY", text: p.body }, { type: "BUTTONS", buttons: [...(p.url ? [{ type: "URL", text: p.url_text }] : []), { type: "QUICK_REPLY", text: "إيقاف الرسائل" }] }] }); }, test: () => ({}), subscribe: () => ({}),
+    phone_info: () => ({ verified_name: "شاهان (مثال)", display_phone_number: "+966 50 000 0000", quality_rating: "GREEN" }),
+    reply: p => { th.find(t => t.id === p.id).messages.push({ id: Date.now(), direction: "out", body: p.text, status: "sent", created_at: ago(0) }); },
+    send_batch: p => { const c = cps.find(x => x.id === p.id), n = Math.min(10, c.queued, lim - used); if (c.status !== "sending") return { state: c.status }; if (!c.queued) { c.status = "done"; return { state: "done" }; } if (n <= 0) { c.status = "paused"; c.pause_reason = "وصلت للحد اليومي. أكمل بعد 24 ساعة."; return { state: "limit" }; } c.queued -= n; c.accepted += n; c.delivered += n; used += n; return { state: "sending" }; }
+  };
+  const run = o => async (k, p = {}) => { await new Promise(r => setTimeout(r, 80)); return o[k](p); };
+  return { db: run(db), wa: run(wa) };
+}
+
+/* ---------- تشغيل ---------- */
+try { await connect(); if (DEMO) shell(); else { const { data } = await sb.auth.getSession(); if (data.session) await enter(); else login(); } }
+catch (e) { if (!$("#root").children.length) $("#root").append(h(".empty", {}, e.message)); else toast(e.message, true); }
+</script>
+</body>
+</html>
