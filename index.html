@@ -260,8 +260,8 @@ async function newCampaign() {
   page = "campaigns"; clearInterval(timer); drawNav(); const v = ++visit; $("#main").replaceChildren(h("p.mut", {}, "جاري تحميل القوالب…"));
   let ts, cl; try { [ts, cl] = await Promise.all([api.wa("templates"), api.db("contacts_list", { offset: 0 })]); } catch (e) { toast(e.message, true); return go("campaigns"); }
   if (v !== visit) return;
-  ts = ts.filter(t => t.status === "APPROVED" && t.category !== "AUTHENTICATION");
-  if (!ts.length) { $("#main").replaceChildren(head("حملة جديدة"), h(".card.empty", {}, h("p", {}, "تحتاج قالبًا معتمدًا من Meta قبل الإرسال."), h("br"), h("button.btn", { onclick: () => go("templates") }, "إنشاء قالب"))); return; }
+  ts = ts.filter(t => t.status === "APPROVED" && t.category === "MARKETING");
+  if (!ts.length) { $("#main").replaceChildren(head("حملة جديدة"), h(".card.empty", {}, h("p", {}, "تحتاج قالبًا تسويقيًا معتمدًا من Meta قبل الإرسال."), h("br"), h("button.btn", { onclick: () => go("templates") }, "إنشاء قالب"))); return; }
   let t = null, val = {}, url = "";
   const name = h("input", { maxLength: 80, placeholder: "عرض الغداء" }), tpl = h("select", { onchange: () => pick() }, ts.map((x, i) => h("option", { value: i, disabled: !!unsupported(x) }, `${x.name} (${x.language})${unsupported(x) ? " - " + unsupported(x) : ""}`)));
   const tag = h("select", { onchange: count }, h("option", { value: "" }, "كل العملاء"), cl.tags.map(x => h("option", { value: x }, x))), aud = h("p.mut", { "aria-live": "polite" }), fields = h("div"), pv = h("div"), tel = h("input", { type: "tel", placeholder: "05XXXXXXXX", dir: "ltr", "aria-label": "رقم التجربة" });
