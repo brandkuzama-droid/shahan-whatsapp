@@ -291,7 +291,7 @@ create function settings_save(p jsonb) returns jsonb
 language plpgsql security definer set search_path = public as $$
 begin
   perform need_role(true);
-  update settings set daily_limit = (p->>'daily_limit')::int;
+  update settings set daily_limit = (p->>'daily_limit')::int where id = 1;
   return '{"ok":true}';
 end $$;
 
