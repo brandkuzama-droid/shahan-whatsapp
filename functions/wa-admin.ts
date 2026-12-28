@@ -78,12 +78,12 @@ const render = (c: any, name: string) =>
   (c.params ?? []).reduce((t: string, x: any) => t.replaceAll(`{{${x.key}}}`, value(x.value, name)), c.body_text) ||
   `قالب: ${c.template_name}`;
 
-async function sendBatch(id: number) {
-  const claim = await rpc("svc_claim", { id });
+async function sendBatch(id: number, n = 10) {
+  const claim = await rpc("svc_claim", { id, n });
   const rows = claim.rows ?? [], c = claim.campaign;
   let stop = "", failed = 0;
-  for (let i = 0; i < rows.length; i += 5) {
-    const part = rows.slice(i, i + 5);
+  for (let i = 0; i < rows.length; i += 10) {
+    const part = rows.slice(i, i + 10);
     if (stop) {
       await Promise.all(part.map((r: any) => rpc("svc_finish", { rid: r.rid, status: "queued" })));
       continue;
@@ -121,6 +121,30 @@ async function imageHandle(url: string) {
   const r = await up.json().catch(() => ({}));
   if (!up.ok || !r.h) throw new UserError(errText(r, up.status));
   return r.h as string;
+}
+
+// يستدعيه مؤقت قاعدة البيانات كل دقيقة للحملات الموزعة
+async function tick() {
+  const due = await rpc("svc_due");
+  if (!due.length) return { due: 0 };
+  // الرقم نفسه يرسل تأكيدات الحجز: إذا ضعفت جودته نوقف كل الحملات
+  const q = await graph(`${env("WA_PHONE_ID")}?fields=quality_rating`);
+  if (!q.ok) return { error: errText(q.body, q.status) };
+  if (["YELLOW", "RED"].includes(q.body.quality_rating)) {
+    for (const c of due) await rpc("svc_pause", { id: c.id, reason: "توقف تلقائي لحماية الرقم: انخفضت جودته لدى Meta." });
+    return { paused: due.length };
+  }
+  const end = Date.now() + 40000;
+  let sent = 0;
+  for (const c of due) {
+    for (let left = c.n; left > 0 && Date.now() < end;) {
+      const r = await sendBatch(c.id, Math.min(20, left));
+      sent += r.processed;
+      left -= r.processed;
+      if (r.state !== "sending" || !r.processed) break;
+    }
+  }
+  return { sent };
 }
 
 const actions: Record<string, { admin: boolean; run: (b: any, uid: string) => Promise<unknown> }> = {
@@ -199,6 +223,8 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json({ error: "method" }, 405);
   try {
+    const cron = req.headers.get("x-cron-key");
+    if (cron) return await rpc("svc_cron_ok", { key: cron }) ? json({ data: await tick() }) : json({ error: "forbidden" }, 403);
     const jwt = (req.headers.get("Authorization") ?? "").replace(/^Bearer /, "");
     const { data } = jwt ? await db.auth.getUser(jwt) : { data: { user: null } };
     if (!data?.user) return json({ error: "سجّل الدخول أولًا" }, 401);
