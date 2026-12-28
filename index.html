@@ -212,7 +212,7 @@ function importDialog() {
 
 /* ---------- الحملات ---------- */
 /* صورة القالب المعتادة، تُعبأ تلقائيًا عند إنشاء الحملة */
-const TPL_IMG = { shahan_winter_anniversary_img: "https://brandkuzama-droid.github.io/shahan-whatsapp/img/shahan-anniversary.jpg" };
+const TPL_IMG = { shahan_anniversary_img: "https://brandkuzama-droid.github.io/shahan-whatsapp/img/shahan-anniversary.jpg", shahan_winter_anniversary_img: "https://brandkuzama-droid.github.io/shahan-whatsapp/img/shahan-anniversary.jpg" };
 const ST = { ready: ["جاهزة", "n"], sending: ["جاري الإرسال", ""], paused: ["متوقفة", "g"], done: ["مكتملة", ""] };
 function campCard(c) {
   const pct = n => 100 * n / Math.max(1, c.total) + "%", live = running === c.id || (c.spread_hours && c.status === "sending");
