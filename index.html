@@ -260,7 +260,7 @@ async function newCampaign() {
   page = "campaigns"; clearInterval(timer); drawNav(); const v = ++visit; $("#main").replaceChildren(h("p.mut", {}, "جاري تحميل القوالب…"));
   let ts, cl; try { [ts, cl] = await Promise.all([api.wa("templates"), api.db("contacts_list", { offset: 0 })]); } catch (e) { toast(e.message, true); return go("campaigns"); }
   if (v !== visit) return;
-  ts = ts.filter(t => t.status === "APPROVED" && t.category === "MARKETING");
+  ts = ts.filter(t => t.status === "APPROVED" && t.category === "MARKETING" && t.name.startsWith("shahan"));
   if (!ts.length) { $("#main").replaceChildren(head("حملة جديدة"), h(".card.empty", {}, h("p", {}, "تحتاج قالبًا تسويقيًا معتمدًا من Meta قبل الإرسال."), h("br"), h("button.btn", { onclick: () => go("templates") }, "إنشاء قالب"))); return; }
   let t = null, val = {}, url = "";
   const name = h("input", { maxLength: 80, placeholder: "عرض الغداء" }), tpl = h("select", { onchange: () => pick() }, ts.map((x, i) => h("option", { value: i, disabled: !!unsupported(x) }, `${x.name} (${x.language})${unsupported(x) ? " - " + unsupported(x) : ""}`)));
@@ -318,7 +318,7 @@ async function templates() {
 function tplDialog() {
   const n = h("input", { dir: "ltr", placeholder: "shahan_lunch_offer" }), b = h("textarea", { maxLength: 1024, value: "مرحبًا {{1}} 👋\nجهّزنا لك في شاهان عرضًا على أطباقنا الفارسية: [تفاصيل العرض] حتى [التاريخ].\n📍 الواحة سكوير، طريق عثمان بن عفان" }), u = h("input", { type: "url", dir: "ltr", placeholder: "https://" }), ut = h("input", { maxLength: 25, value: "الموقع" }), s = h("button.btn", {}, "إرسال للاعتماد");
   const d = modal("قالب جديد", h("label", {}, "اسم القالب بالإنجليزية", n), h("label", {}, "النص. {{1}} مكان اسم العميل", b), h("label", {}, "رابط الزر (اختياري)", u), h("label", {}, "نص الزر", ut), h("p.mut.sm", {}, "يُضاف زر «إيقاف الرسائل» تلقائيًا. القوالب التي فيها صورة تُنشأ من WhatsApp Manager ثم تظهر هنا."), h("br"), h(".row", {}, s, h("button.btn.ghost", { onclick: () => d.close() }, "إلغاء")));
-  s.onclick = () => busy(s, async () => { if (/\[.*?\]/.test(b.value)) throw new Error("استبدل ما بين الأقواس [ ] بتفاصيل العرض"); if (vars(b.value).some(k => k !== "1")) throw new Error("استخدم {{1}} فقط"); if (u.value && !/^https:\/\//.test(u.value)) throw new Error("الرابط يبدأ بـ https"); await api.wa("template_create", { name: n.value.trim(), body: b.value, url: u.value.trim(), url_text: ut.value }); d.close(); toast("أُرسل القالب إلى Meta للمراجعة."); go("templates"); });
+  s.onclick = () => busy(s, async () => { if (/\[.*?\]/.test(b.value)) throw new Error("استبدل ما بين الأقواس [ ] بتفاصيل العرض"); if (vars(b.value).some(k => k !== "1")) throw new Error("استخدم {{1}} فقط"); if (u.value && !/^https:\/\//.test(u.value)) throw new Error("الرابط يبدأ بـ https"); if (!n.value.trim().startsWith("shahan_")) throw new Error("ابدأ اسم القالب بـ shahan_ حتى لا يختلط بقوالب كرزة"); await api.wa("template_create", { name: n.value.trim(), body: b.value, url: u.value.trim(), url_text: ut.value }); d.close(); toast("أُرسل القالب إلى Meta للمراجعة."); go("templates"); });
 }
 
 /* ---------- الإعدادات ---------- */
