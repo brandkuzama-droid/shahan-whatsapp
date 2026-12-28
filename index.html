@@ -116,7 +116,7 @@ function parseRows(text) {
   if (!score(pc)) return [];
   const header = !normPhone(data[0][pc]) && !/\d{6}/.test(data[0][pc] ?? "");
   let nc = header ? data[0].findIndex((x, i) => i !== pc && /name|اسم/i.test(x)) : -1;
-  if (nc < 0) nc = [...Array(n).keys()].find(i => i !== pc && data.slice(header ? 1 : 0).some(r => /[A-Za-z\u0600-\u06ff]{2}/.test(r[i] ?? ""))) ?? -1;
+  if (nc < 0 && !header) nc = [...Array(n).keys()].find(i => i !== pc && data.slice(header ? 1 : 0).some(r => /[A-Za-z\u0600-\u06ff]{2}/.test(r[i] ?? ""))) ?? -1;
   return data.slice(header ? 1 : 0).map(r => ({ phone: r[pc] ?? "", name: nc >= 0 ? r[nc] ?? "" : "" }));
 }
 
