@@ -211,6 +211,8 @@ function importDialog() {
 }
 
 /* ---------- الحملات ---------- */
+/* صورة القالب المعتادة، تُعبأ تلقائيًا عند إنشاء الحملة */
+const TPL_IMG = { shahan_winter_anniversary_img: "https://brandkuzama-droid.github.io/shahan-whatsapp/img/shahan-anniversary.jpg" };
 const ST = { ready: ["جاهزة", "n"], sending: ["جاري الإرسال", ""], paused: ["متوقفة", "g"], done: ["مكتملة", ""] };
 function campCard(c) {
   const pct = n => 100 * n / Math.max(1, c.total) + "%", live = running === c.id;
@@ -268,12 +270,12 @@ async function newCampaign() {
   async function count() { try { const a = await api.db("audience", { tag: tag.value }); aud.textContent = `ستصل إلى ${nf(a.eligible)} عميل. مستبعدون: ${nf(a.no_consent)} بلا موافقة، ${nf(a.opted_out)} أوقفوا الرسائل. الرسوم التقريبية ${nf(Math.round(a.eligible * 0.2159))} ريال قبل الضريبة بسعر أكتوبر 2026.`; } catch (e) { aud.textContent = e.message; } }
   const draw = () => pv.replaceChildren(preview(t, val, url));
   function pick() {
-    t = ts[tpl.value]; if (!t || unsupported(t)) { t = null; fields.replaceChildren(); pv.replaceChildren(); return; } val = {}; url = "";
+    t = ts[tpl.value]; if (!t || unsupported(t)) { t = null; fields.replaceChildren(); pv.replaceChildren(); return; } val = {}; url = TPL_IMG[t.name] ?? "";
     const media = comp(t, "HEADER"), need = media && media.format !== "TEXT";
     fields.replaceChildren(...vars(comp(t, "BODY")?.text).map((k, i) => { if (i === 0) val[k] = "@name";
       const txt = h("input", { placeholder: "النص الثابت", hidden: i === 0, "aria-label": `نص المتغير ${k}`, oninput: () => { val[k] = txt.value; draw(); } });
       return h("label", {}, `المتغير {{${k}}}`, h("select", { onchange: e => { const n = e.target.value === "n"; txt.hidden = n; val[k] = n ? "@name" : txt.value; draw(); } }, h("option", { value: "n", selected: i === 0 }, "اسم العميل"), h("option", { value: "t", selected: i > 0 }, "نص ثابت")), txt); }),
-      ...(need ? [h("label", {}, `رابط ${{ IMAGE: "الصورة", VIDEO: "الفيديو", DOCUMENT: "الملف" }[media.format]} (https)`, h("input", { type: "url", dir: "ltr", oninput: e => { url = e.target.value.trim(); draw(); } }))] : []));
+      ...(need ? [h("label", {}, `رابط ${{ IMAGE: "الصورة", VIDEO: "الفيديو", DOCUMENT: "الملف" }[media.format]} (https)`, h("input", { type: "url", dir: "ltr", value: url, oninput: e => { url = e.target.value.trim(); draw(); } }))] : []));
     draw();
   }
   const build = () => {
@@ -316,9 +318,9 @@ async function templates() {
   return [head("القوالب", h("button.btn", { onclick: tplDialog }, "قالب جديد")), l.length ? h("div", { style: "display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:16px;align-items:start" }, l.map(t => h(".card", { style: "margin:0" }, h(".row", { style: "margin-bottom:12px;justify-content:space-between" }, h("b.num", { style: "overflow-wrap:anywhere" }, t.name), h("span.tag." + (TS[t.status]?.[1] ?? "n"), {}, TS[t.status]?.[0] ?? t.status)), preview(t)))) : h(".card.empty", {}, "لا توجد قوالب بعد.")];
 }
 function tplDialog() {
-  const n = h("input", { dir: "ltr", placeholder: "shahan_lunch_offer" }), b = h("textarea", { maxLength: 1024, value: "مرحبًا {{1}} 👋\nجهّزنا لك في شاهان عرضًا على أطباقنا الفارسية: [تفاصيل العرض] حتى [التاريخ].\n📍 الواحة سكوير، طريق عثمان بن عفان" }), u = h("input", { type: "url", dir: "ltr", placeholder: "https://" }), ut = h("input", { maxLength: 25, value: "الموقع" }), s = h("button.btn", {}, "إرسال للاعتماد");
-  const d = modal("قالب جديد", h("label", {}, "اسم القالب بالإنجليزية", n), h("label", {}, "النص. {{1}} مكان اسم العميل", b), h("label", {}, "رابط الزر (اختياري)", u), h("label", {}, "نص الزر", ut), h("p.mut.sm", {}, "يُضاف زر «إيقاف الرسائل» تلقائيًا. القوالب التي فيها صورة تُنشأ من WhatsApp Manager ثم تظهر هنا."), h("br"), h(".row", {}, s, h("button.btn.ghost", { onclick: () => d.close() }, "إلغاء")));
-  s.onclick = () => busy(s, async () => { if (/\[.*?\]/.test(b.value)) throw new Error("استبدل ما بين الأقواس [ ] بتفاصيل العرض"); if (vars(b.value).some(k => k !== "1")) throw new Error("استخدم {{1}} فقط"); if (u.value && !/^https:\/\//.test(u.value)) throw new Error("الرابط يبدأ بـ https"); if (!n.value.trim().startsWith("shahan_")) throw new Error("ابدأ اسم القالب بـ shahan_ حتى لا يختلط بقوالب كرزة"); await api.wa("template_create", { name: n.value.trim(), body: b.value, url: u.value.trim(), url_text: ut.value }); d.close(); toast("أُرسل القالب إلى Meta للمراجعة."); go("templates"); });
+  const n = h("input", { dir: "ltr", placeholder: "shahan_lunch_offer" }), b = h("textarea", { maxLength: 1024, value: "مرحبًا {{1}} 👋\nجهّزنا لك في شاهان عرضًا على أطباقنا الفارسية: [تفاصيل العرض] حتى [التاريخ].\n📍 الواحة سكوير، طريق عثمان بن عفان" }), u = h("input", { type: "url", dir: "ltr", placeholder: "https://" }), ut = h("input", { maxLength: 25, value: "الموقع" }), im = h("input", { type: "url", dir: "ltr", placeholder: "https://" }), s = h("button.btn", {}, "إرسال للاعتماد");
+  const d = modal("قالب جديد", h("label", {}, "اسم القالب بالإنجليزية", n), h("label", {}, "النص. {{1}} مكان اسم العميل", b), h("label", {}, "رابط صورة JPG أو PNG (اختياري)", im), h("label", {}, "رابط الزر (اختياري)", u), h("label", {}, "نص الزر", ut), h("p.mut.sm", {}, "يُضاف زر «إيقاف الرسائل» تلقائيًا. "), h("br"), h(".row", {}, s, h("button.btn.ghost", { onclick: () => d.close() }, "إلغاء")));
+  s.onclick = () => busy(s, async () => { if (/\[.*?\]/.test(b.value)) throw new Error("استبدل ما بين الأقواس [ ] بتفاصيل العرض"); if (vars(b.value).some(k => k !== "1")) throw new Error("استخدم {{1}} فقط"); if (u.value && !/^https:\/\//.test(u.value)) throw new Error("الرابط يبدأ بـ https"); if (!n.value.trim().startsWith("shahan_")) throw new Error("ابدأ اسم القالب بـ shahan_ حتى لا يختلط بقوالب كرزة"); await api.wa("template_create", { name: n.value.trim(), body: b.value, image: im.value.trim(), url: u.value.trim(), url_text: ut.value }); d.close(); toast("أُرسل القالب إلى Meta للمراجعة."); go("templates"); });
 }
 
 /* ---------- الإعدادات ---------- */

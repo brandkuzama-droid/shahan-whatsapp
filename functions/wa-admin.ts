@@ -103,6 +103,26 @@ async function sendBatch(id: number) {
   return { state: stop ? "stopped" : claim.state, processed: rows.length, reason: stop || undefined };
 }
 
+// Meta تطلب رفع عينة من الصورة عند إنشاء قالب رأسه صورة
+async function imageHandle(url: string) {
+  if (!/^https:\/\//.test(url)) throw new UserError("رابط الصورة يبدأ بـ https");
+  const img = await fetch(url, { signal: AbortSignal.timeout(15000) }).catch(() => null);
+  const type = img?.headers.get("content-type")?.split(";")[0] ?? "";
+  if (!img?.ok || !["image/jpeg", "image/png"].includes(type)) throw new UserError("تعذر فتح الصورة. استخدم رابطًا مباشرًا لملف JPG أو PNG");
+  const bytes = new Uint8Array(await img.arrayBuffer());
+  if (bytes.length > 5 * 1024 * 1024) throw new UserError("حجم الصورة أكبر من 5 ميجابايت");
+  const app = await graph("app?fields=id");
+  if (!app.ok) throw new UserError(errText(app.body, app.status));
+  const s = await graph(`${app.body.id}/uploads?file_name=header&file_length=${bytes.length}&file_type=${encodeURIComponent(type)}`, { method: "POST" });
+  if (!s.ok) throw new UserError(errText(s.body, s.status));
+  const up = await fetch(`${GRAPH}/${s.body.id}`, {
+    method: "POST", headers: { Authorization: `OAuth ${env("WA_TOKEN")}`, file_offset: "0" }, body: bytes, signal: AbortSignal.timeout(30000),
+  });
+  const r = await up.json().catch(() => ({}));
+  if (!up.ok || !r.h) throw new UserError(errText(r, up.status));
+  return r.h as string;
+}
+
 const actions: Record<string, { admin: boolean; run: (b: any, uid: string) => Promise<unknown> }> = {
   templates: {
     admin: true,
@@ -121,6 +141,7 @@ const actions: Record<string, { admin: boolean; run: (b: any, uid: string) => Pr
         type: "BODY", text: b.body.trim(),
         ...(b.body.includes("{{1}}") ? { example: { body_text: [["محمد"]] } } : {}),
       }];
+      if (b.image) components.unshift({ type: "HEADER", format: "IMAGE", example: { header_handle: [await imageHandle(b.image)] } });
       const buttons: any[] = [];
       if (b.url) buttons.push({ type: "URL", text: b.url_text || "التفاصيل", url: b.url });
       buttons.push({ type: "QUICK_REPLY", text: "إيقاف الرسائل" });
