@@ -142,7 +142,7 @@ async function connect() {
 
 /* ---------- الهيكل ---------- */
 const PAGES = { home: ["الرئيسية", home], contacts: ["العملاء", contacts], campaigns: ["الحملات", campaigns], inbox: ["المحادثات", inbox], templates: ["القوالب", templates, 1], settings: ["الإعدادات", settings, 1] };
-let page = "home", timer, unread = 0, running = null;
+let page = "home", timer, unread = 0;
 const admin = () => me?.role === "admin";
 function shell() {
   $("#root").replaceChildren(h(".app", {}, DEMO && h(".demo", {}, "معاينة ببيانات تجريبية. لا يُرسل أي شيء، والتغييرات لا تُحفظ."),
@@ -153,7 +153,7 @@ function drawNav() {
   $("nav").replaceChildren(...[h(".brand", {}, "شاهان", h("small", {}, "منصة واتساب")),
     ...Object.entries(PAGES).filter(([, p]) => !p[2] || admin()).map(([k, p]) =>
       h("button", { onclick: () => go(k), "aria-current": k === page ? "page" : null }, p[0], k === "inbox" && unread > 0 && h("span.badge", {}, nf(unread)))),
-    !DEMO && h("button.out", { onclick: async () => { running = null; await sb.auth.signOut(); login(); } }, "تسجيل الخروج")].filter(Boolean));
+    !DEMO && h("button.out", { onclick: async () => { await sb.auth.signOut(); login(); } }, "تسجيل الخروج")].filter(Boolean));
 }
 let visit = 0;
 async function go(k) {
@@ -218,10 +218,10 @@ function importDialog() {
 const TPL_IMG = { shahan_first_year_v2: "https://brandkuzama-droid.github.io/shahan-whatsapp/img/shahan-anniversary.jpg", shahan_first_year_img: "https://brandkuzama-droid.github.io/shahan-whatsapp/img/shahan-anniversary.jpg", shahan_anniversary_img: "https://brandkuzama-droid.github.io/shahan-whatsapp/img/shahan-anniversary.jpg", shahan_winter_anniversary_img: "https://brandkuzama-droid.github.io/shahan-whatsapp/img/shahan-anniversary.jpg" };
 const ST = { ready: ["جاهزة", "n"], sending: ["جاري الإرسال", ""], paused: ["متوقفة", "g"], done: ["مكتملة", ""] };
 function campCard(c) {
-  const pct = n => 100 * n / Math.max(1, c.total) + "%", live = running === c.id || (c.spread_hours && c.status === "sending");
+  const pct = n => 100 * n / Math.max(1, c.total) + "%", live = c.status === "sending";
   return h(".card", { "data-camp": c.id }, h(".top", { style: "margin:0" }, h("div", {}, h(".row", {}, h("h2", { style: "margin:0" }, c.name), h("span.tag." + (ST[c.status][1] || "x"), {}, c.status === "sending" ? (!live ? "بانتظار الاستكمال" : c.spread_hours ? (new Date(c.starts_at ?? 0) > new Date() ? "مجدولة" : "إرسال تلقائي") : ST.sending[0]) : ST[c.status][0])), h("p.mut.sm", {}, `${c.tag || "كل العملاء"} · ${when(c.created_at)}${c.spread_hours ? ` · ${paceText(c)}` : ""}${c.starts_at && new Date(c.starts_at) > new Date() ? ` · تبدأ ${when(c.starts_at)}` : ""}${c.spread_hours && c.status === "sending" && c.deadline ? ` · تنتهي تقريبًا ${when(c.deadline)}` : ""}`)),
-      admin() && c.status !== "done" && h(".row", {}, live ? h("button.btn.warn", { onclick: e => busy(e.currentTarget, async () => { if (running === c.id) running = null; await api.db("campaign_set_status", { id: c.id, status: "paused" }); await refreshCamps(); }) }, "إيقاف مؤقت")
-        : h("button.btn", { disabled: running != null && !c.spread_hours, onclick: () => startCampaign(c) }, c.queued === c.total ? "ابدأ الإرسال" : "استكمال"))),
+      admin() && c.status !== "done" && h(".row", {}, live ? h("button.btn.warn", { onclick: e => busy(e.currentTarget, async () => { await api.db("campaign_set_status", { id: c.id, status: "paused" }); await refreshCamps(); }) }, "إيقاف مؤقت")
+        : h("button.btn", { onclick: () => startCampaign(c) }, c.queued === c.total ? "ابدأ الإرسال" : "استكمال"))),
     c.pause_reason && h("p", { style: "color:var(--bad);margin-top:8px" }, c.pause_reason),
     h(".bar", { role: "img", "aria-label": `أُرسل ${c.accepted} من ${c.total}` }, h("i", { style: `width:${pct(c.accepted)}` }), h("i.f", { style: `width:${pct(c.failed + c.unknown)}` })),
     h(".counts", {}, [["أُرسلت", c.accepted], ["وصلت", c.delivered], ["قُرئت", c.read], ["لم تصل", c.failed], ["غير مؤكدة", c.unknown], ["بالانتظار", c.queued]].filter(([, n], i) => i < 4 || n > 0).map(([t, n]) => h("span", {}, h("b", {}, nf(n)), " " + t)),
@@ -250,17 +250,8 @@ async function startCampaign(c) {
     });
     return;
   }
-  if (!await ask("بدء الإرسال", `سترسل «${c.name}» إلى ${nf(c.queued)} عميل ضمن الحد اليومي. الرسائل المرسلة لا تُسحب، وتحسب Meta رسومها. أبقِ هذه الصفحة مفتوحة حتى ينتهي الإرسال.`, "أرسل الآن")) return;
-  try {
-    await api.db("campaign_set_status", { id: c.id, status: "sending" }); running = c.id; await (page === "campaigns" ? refreshCamps() : go("campaigns"));
-    while (running === c.id) {
-      const r = await api.wa("send_batch", { id: c.id });
-      if (r.state !== "sending" && r.state !== "waiting") { running = null; toast({ done: "اكتمل الإرسال.", limit: "وصلت للحد اليومي. استكمل بعد 24 ساعة.", stopped: "توقف الإرسال: " + r.reason, paused: "توقف الإرسال." }[r.state] ?? "توقف الإرسال.", r.state === "stopped"); }
-      await refreshCamps(); await new Promise(z => setTimeout(z, r.state === "waiting" ? 20000 : 800));
-    }
-  } catch (e) { running = null; toast(e.message, true); refreshCamps().catch(() => {}); }
+  toast("هذه الحملة بالطريقة القديمة. أنشئ حملة جديدة بالإرسال التلقائي.", true);
 }
-window.addEventListener("beforeunload", e => { if (running != null && !DEMO) e.preventDefault(); });
 
 const comp = (t, k) => t.components?.find(c => c.type === k);
 const vars = s => [...new Set([...(s ?? "").matchAll(/\{\{\s*(\w+)\s*\}\}/g)].map(m => m[1]))];
@@ -285,7 +276,7 @@ async function newCampaign() {
   if (!ts.length) { $("#main").replaceChildren(head("حملة جديدة"), h(".card.empty", {}, h("p", {}, "تحتاج قالبًا تسويقيًا معتمدًا من Meta قبل الإرسال."), h("br"), h("button.btn", { onclick: () => go("templates") }, "إنشاء قالب"))); return; }
   let t = null, val = {}, url = "";
   const name = h("input", { maxLength: 80, placeholder: "عرض الغداء" }), tpl = h("select", { onchange: () => pick() }, ts.map((x, i) => h("option", { value: i, disabled: !!unsupported(x) }, `${x.name} (${x.language})${unsupported(x) ? " - " + unsupported(x) : ""}`)));
-  const tag = h("select", { onchange: count }, h("option", { value: "" }, "كل العملاء"), cl.tags.map(x => h("option", { value: x }, x))), spread = h("select", {}, h("option", { value: "" }, "مباشر، والصفحة مفتوحة"), h("option", { value: "auto" }, "تلقائي، خلال مدة أحددها"), h("option", { value: "gap" }, "تلقائي، فاصل ثابت بين كل رسالة")), durN = h("input", { type: "number", min: 1, max: 168, value: 5, "aria-label": "المدة", style: "width:110px;display:inline-block;margin:0" }), durU = h("select", { "aria-label": "وحدة المدة", style: "width:auto;display:inline-block;margin:0" }, h("option", { value: 1 }, "ساعة"), h("option", { value: 24 }, "يوم")), durHint = h("p.mut.sm", { "aria-live": "polite" }), durR = h("div", {}, h("b", {}, "أرسل خلال"), h(".row", { style: "margin:4px 0" }, durN, durU)), gapN = h("input", { type: "range", min: 1, max: 60, step: 1, value: 10, "aria-label": "الفاصل بالثواني", style: "width:100%;padding:0;border:0" }), gapV = h("b", {}), gapR = h("div", {}, h("b", {}, "بين كل رسالة والتي بعدها: "), gapV, gapN), durL = h("div", { hidden: true, style: "margin-bottom:14px" }, durR, gapR, durHint), hrs = h("select", {}, h("option", { value: "" }, "في أي وقت، ليلًا ونهارًا"), h("option", { value: "1" }, "من 10 صباحًا إلى 11 مساءً فقط")), hrsL = h("label", { hidden: true }, "ساعات الإرسال", hrs), aud = h("p.mut", { "aria-live": "polite" }), fields = h("div"), pv = h("div"), tel = h("input", { type: "tel", placeholder: "05XXXXXXXX", dir: "ltr", "aria-label": "رقم التجربة" });
+  const tag = h("select", { onchange: count }, h("option", { value: "" }, "كل العملاء"), cl.tags.map(x => h("option", { value: x }, x))), spread = h("select", {}, h("option", { value: "auto" }, "تلقائي، خلال مدة أحددها"), h("option", { value: "gap" }, "تلقائي، فاصل ثابت بين كل رسالة")), durN = h("input", { type: "number", min: 1, max: 168, value: 5, "aria-label": "المدة", style: "width:110px;display:inline-block;margin:0" }), durU = h("select", { "aria-label": "وحدة المدة", style: "width:auto;display:inline-block;margin:0" }, h("option", { value: 1 }, "ساعة"), h("option", { value: 24 }, "يوم")), durHint = h("p.mut.sm", { "aria-live": "polite" }), durR = h("div", {}, h("b", {}, "أرسل خلال"), h(".row", { style: "margin:4px 0" }, durN, durU)), gapN = h("input", { type: "range", min: 1, max: 60, step: 1, value: 10, "aria-label": "الفاصل بالثواني", style: "width:100%;padding:0;border:0" }), gapV = h("b", {}), gapR = h("div", {}, h("b", {}, "بين كل رسالة والتي بعدها: "), gapV, gapN), durL = h("div", { hidden: true, style: "margin-bottom:14px" }, durR, gapR, durHint), hrs = h("select", {}, h("option", { value: "" }, "في أي وقت، ليلًا ونهارًا"), h("option", { value: "1" }, "من 10 صباحًا إلى 11 مساءً فقط")), hrsL = h("label", { hidden: true }, "ساعات الإرسال", hrs), aud = h("p.mut", { "aria-live": "polite" }), fields = h("div"), pv = h("div"), tel = h("input", { type: "tel", placeholder: "05XXXXXXXX", dir: "ltr", "aria-label": "رقم التجربة" });
   let reach = 0;
   const hours = () => Number(durN.value) * Number(durU.value);
   const okHours = n => Number.isInteger(n) && n >= 1 && n <= 168;
@@ -317,7 +308,7 @@ async function newCampaign() {
     if (keys.some(k => !val[k]?.trim())) throw new Error("املأ كل متغيرات القالب"); if (need && !/^https:\/\//.test(url)) throw new Error("أضف رابط الملف ويبدأ بـ https");
     return { name: name.value, template_name: t.name, template_lang: t.language, body_text: comp(t, "BODY")?.text ?? "", params: keys.map(k => ({ key: k, value: val[k] })), named_params: t.parameter_format === "NAMED", header_type: need ? media.format.toLowerCase() : null, header_url: need ? url : null, tag: tag.value, spread_hours: spread.value === "auto" ? hours() : "", gap_seconds: spread.value === "gap" ? Number(gapN.value) : "", daytime: hrs.value === "1" };
   };
-  spread.onchange = () => { hrsL.hidden = durL.hidden = !spread.value; durR.hidden = spread.value !== "auto"; gapR.hidden = spread.value !== "gap"; hint(); };
+  spread.onchange = () => { hrsL.hidden = durL.hidden = !spread.value; durR.hidden = spread.value !== "auto"; gapR.hidden = spread.value !== "gap"; hint(); }; spread.onchange();
   gapN.oninput = durN.oninput = durU.onchange = hrs.onchange = hint;
   tpl.value = ts.findIndex(x => !unsupported(x)); pick(); count();
   $("#main").replaceChildren(head("حملة جديدة", h("button.btn.ghost", { onclick: () => go("campaigns") }, "رجوع")), h(".two", {},
