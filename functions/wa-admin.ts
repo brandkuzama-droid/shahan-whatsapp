@@ -100,7 +100,7 @@ async function sendBatch(id: number, n = 10) {
   }
   if (!stop && failed >= 5) stop = "فشل عدد كبير من الرسائل المتتالية. راجع الأخطاء قبل المتابعة.";
   if (stop) await rpc("svc_pause", { id, reason: stop });
-  return { state: stop ? "stopped" : claim.state, processed: rows.length, reason: stop || undefined };
+  return { wait_ms: claim.wait_ms ?? 0, state: stop ? "stopped" : claim.state, processed: rows.length, reason: stop || undefined };
 }
 
 // Meta تطلب رفع عينة من الصورة عند إنشاء قالب رأسه صورة
@@ -123,6 +123,20 @@ async function imageHandle(url: string) {
   return r.h as string;
 }
 
+// فاصل ثابت: رسالة، ثم انتظار، حتى تبدأ الدقيقة التالية
+async function steady(id: number, end: number) {
+  let sent = 0;
+  while (Date.now() < end) {
+    const r = await sendBatch(id, 1);
+    sent += r.processed;
+    if (r.state === "gap") {
+      if (Date.now() + r.wait_ms >= end) break;
+      await new Promise((ok) => setTimeout(ok, r.wait_ms + 30));
+    } else if (r.state !== "sending") break;
+  }
+  return sent;
+}
+
 // يستدعيه مؤقت قاعدة البيانات كل دقيقة للحملات الموزعة
 async function tick() {
   const due = await rpc("svc_due");
@@ -134,9 +148,10 @@ async function tick() {
     for (const c of due) await rpc("svc_pause", { id: c.id, reason: "توقف تلقائي لحماية الرقم: انخفضت جودته لدى Meta." });
     return { paused: due.length };
   }
-  const end = Date.now() + 40000;
+  const now = Date.now(), end = now + 40000;
+  const steadyRuns = Promise.all(due.filter((c: any) => c.gap).map((c: any) => steady(c.id, now + 58000)));
   let sent = 0;
-  for (const c of due) {
+  for (const c of due.filter((x: any) => !x.gap)) {
     for (let left = c.n; left > 0 && Date.now() < end;) {
       const r = await sendBatch(c.id, Math.min(20, left));
       sent += r.processed;
@@ -144,6 +159,7 @@ async function tick() {
       if (r.state !== "sending" || !r.processed) break;
     }
   }
+  for (const n of await steadyRuns) sent += n;
   return { sent };
 }
 
