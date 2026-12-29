@@ -91,6 +91,8 @@ function h(tag, props = {}, ...kids) {
 }
 const nf = n => Number(n ?? 0).toLocaleString("en-US");
 const when = d => new Date(d).toLocaleString("ar-SA-u-ca-gregory-nu-latn", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+const durText = n => { const d = n % 24 === 0, v = d ? n / 24 : n, [one, two, few, many] = d ? ["يوم", "يومين", "أيام", "يومًا"] : ["ساعة", "ساعتين", "ساعات", "ساعة"]; return n === 168 ? "أسبوع" : v === 1 ? one : v === 2 ? two : `${nf(v)} ${v % 100 >= 3 && v % 100 <= 10 ? few : many}`; };
+const paceText = c => c.gap_seconds ? `رسالة كل ${nf(c.gap_seconds)} ${c.gap_seconds === 10 ? "ثوانٍ" : "ثانية"}` : `موزعة على ${durText(c.spread_hours)}`;
 const phoneEl = p => p ? h("span.num", {}, "+" + p) : h("span.mut", {}, "رقم مخفي");
 let toastT; function toast(msg, bad) { const t = $("#toast"); t.textContent = msg; t.className = bad ? "bad" : ""; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, bad ? 8000 : 3500); }
 async function busy(btn, fn) { btn.disabled = true; try { return await fn(); } catch (e) { toast(e.message, true); } finally { btn.disabled = false; } }
@@ -216,7 +218,7 @@ const TPL_IMG = { shahan_first_year_img: "https://brandkuzama-droid.github.io/sh
 const ST = { ready: ["جاهزة", "n"], sending: ["جاري الإرسال", ""], paused: ["متوقفة", "g"], done: ["مكتملة", ""] };
 function campCard(c) {
   const pct = n => 100 * n / Math.max(1, c.total) + "%", live = running === c.id || (c.spread_hours && c.status === "sending");
-  return h(".card", { "data-camp": c.id }, h(".top", { style: "margin:0" }, h("div", {}, h(".row", {}, h("h2", { style: "margin:0" }, c.name), h("span.tag." + (ST[c.status][1] || "x"), {}, c.status === "sending" ? (!live ? "بانتظار الاستكمال" : c.spread_hours ? (new Date(c.starts_at ?? 0) > new Date() ? "مجدولة" : "إرسال تلقائي") : ST.sending[0]) : ST[c.status][0])), h("p.mut.sm", {}, `${c.tag || "كل العملاء"} · ${when(c.created_at)}${c.spread_hours ? ` · موزعة على ${nf(c.spread_hours)} ساعة` : ""}${c.starts_at && new Date(c.starts_at) > new Date() ? ` · تبدأ ${when(c.starts_at)}` : ""}${c.spread_hours && c.status === "sending" && c.deadline ? ` · تنتهي تقريبًا ${when(c.deadline)}` : ""}`)),
+  return h(".card", { "data-camp": c.id }, h(".top", { style: "margin:0" }, h("div", {}, h(".row", {}, h("h2", { style: "margin:0" }, c.name), h("span.tag." + (ST[c.status][1] || "x"), {}, c.status === "sending" ? (!live ? "بانتظار الاستكمال" : c.spread_hours ? (new Date(c.starts_at ?? 0) > new Date() ? "مجدولة" : "إرسال تلقائي") : ST.sending[0]) : ST[c.status][0])), h("p.mut.sm", {}, `${c.tag || "كل العملاء"} · ${when(c.created_at)}${c.spread_hours ? ` · ${paceText(c)}` : ""}${c.starts_at && new Date(c.starts_at) > new Date() ? ` · تبدأ ${when(c.starts_at)}` : ""}${c.spread_hours && c.status === "sending" && c.deadline ? ` · تنتهي تقريبًا ${when(c.deadline)}` : ""}`)),
       admin() && c.status !== "done" && h(".row", {}, live ? h("button.btn.warn", { onclick: e => busy(e.currentTarget, async () => { if (running === c.id) running = null; await api.db("campaign_set_status", { id: c.id, status: "paused" }); await refreshCamps(); }) }, "إيقاف مؤقت")
         : h("button.btn", { disabled: running != null && !c.spread_hours, onclick: () => startCampaign(c) }, c.queued === c.total ? "ابدأ الإرسال" : "استكمال"))),
     c.pause_reason && h("p", { style: "color:var(--bad);margin-top:8px" }, c.pause_reason),
@@ -233,17 +235,17 @@ async function campaigns() {
 async function startCampaign(c) {
   if (c.spread_hours) {
     const d = await api.db("dashboard"), days = Math.max(1, c.spread_hours / 24);
-    if (c.queued > d.daily_limit * days) return toast(`الحد اليومي ${nf(d.daily_limit)} لا يكفي ${nf(c.queued)} عميل خلال ${nf(c.spread_hours)} ساعة. ارفعه من الإعدادات إلى ${nf(Math.ceil(c.queued / days * 1.1))} على الأقل، ضمن حد Meta.`, true);
+    if (c.queued > d.daily_limit * days) return toast(`الحد اليومي ${nf(d.daily_limit)} لا يكفي ${nf(c.queued)} عميل خلال ${durText(c.spread_hours)}. ارفعه من الإعدادات إلى ${nf(Math.ceil(c.queued / days * 1.1))} على الأقل، ضمن حد Meta.`, true);
     const fresh = c.queued === c.total, pick = h("select", { onchange: () => { at.hidden = pick.value !== "at"; } }, h("option", { value: "now" }, "الآن"), h("option", { value: "at" }, "جدولة في وقت أحدده"));
     const e8 = new Date(); if (e8.getHours() >= 8) e8.setDate(e8.getDate() + 1); e8.setHours(8, 0, 0, 0);
     const at = h("input", { type: "datetime-local", hidden: true, value: new Date(e8 - e8.getTimezoneOffset() * 6e4).toISOString().slice(0, 16), "aria-label": "وقت البدء" }), okb = h("button.btn", {}, "تأكيد");
-    const d2 = modal("بدء الإرسال التلقائي", h("p", {}, `سترسل «${c.name}» إلى ${nf(c.queued)} عميل موزعة على ${nf(c.spread_hours)} ساعة، ${c.daytime ? "من 10 صباحًا إلى 11 مساءً" : "ليلًا ونهارًا"}. الرسوم التقريبية ${nf(Math.round(c.queued * 0.2159))} ريال قبل الضريبة. يمكنك إغلاق الصفحة، وإيقافها في أي وقت، لكن المرسل لا يُسحب.`), h("br"),
+    const d2 = modal("بدء الإرسال التلقائي", h("p", {}, `سترسل «${c.name}» إلى ${nf(c.queued)} عميل، ${paceText(c)}، ${c.daytime ? "من 10 صباحًا إلى 11 مساءً" : "ليلًا ونهارًا"}. الرسوم التقريبية ${nf(Math.round(c.queued * 0.2159))} ريال قبل الضريبة. يمكنك إغلاق الصفحة، وإيقافها في أي وقت، لكن المرسل لا يُسحب.`), h("br"),
       fresh && h("label", {}, "وقت البدء", pick, at), h(".row", {}, okb, h("button.btn.ghost", { onclick: () => d2.close() }, "رجوع")));
     okb.onclick = () => busy(okb, async () => {
       let starts_at = fresh ? "now" : null;
       if (fresh && pick.value === "at") { const t = new Date(at.value); if (!at.value || t <= new Date()) throw new Error("اختر وقتًا قادمًا"); starts_at = t.toISOString(); }
       await api.db("campaign_set_status", { id: c.id, status: "sending", starts_at }); d2.close();
-      toast(starts_at && starts_at !== "now" ? `جُدولت الحملة، وتبدأ ${when(starts_at)}.` : "بدأ الإرسال التلقائي. أول ساعة تكون هادئة ثم يزيد."); await (page === "campaigns" ? refreshCamps() : go("campaigns"));
+      toast(starts_at && starts_at !== "now" ? `جُدولت الحملة، وتبدأ ${when(starts_at)}.` : "بدأ الإرسال التلقائي. البداية هادئة ثم يزيد."); await (page === "campaigns" ? refreshCamps() : go("campaigns"));
     });
     return;
   }
@@ -282,8 +284,21 @@ async function newCampaign() {
   if (!ts.length) { $("#main").replaceChildren(head("حملة جديدة"), h(".card.empty", {}, h("p", {}, "تحتاج قالبًا تسويقيًا معتمدًا من Meta قبل الإرسال."), h("br"), h("button.btn", { onclick: () => go("templates") }, "إنشاء قالب"))); return; }
   let t = null, val = {}, url = "";
   const name = h("input", { maxLength: 80, placeholder: "عرض الغداء" }), tpl = h("select", { onchange: () => pick() }, ts.map((x, i) => h("option", { value: i, disabled: !!unsupported(x) }, `${x.name} (${x.language})${unsupported(x) ? " - " + unsupported(x) : ""}`)));
-  const tag = h("select", { onchange: count }, h("option", { value: "" }, "كل العملاء"), cl.tags.map(x => h("option", { value: x }, x))), spread = h("select", {}, h("option", { value: "" }, "مباشر، والصفحة مفتوحة"), [5, 12, 24, 48, 72].map(x => h("option", { value: x }, `تلقائي، موزع على ${x} ${x === 5 ? "ساعات" : "ساعة"}`))), hrs = h("select", {}, h("option", { value: "" }, "في أي وقت، ليلًا ونهارًا"), h("option", { value: "1" }, "من 10 صباحًا إلى 11 مساءً فقط")), hrsL = h("label", { hidden: true }, "ساعات الإرسال", hrs), aud = h("p.mut", { "aria-live": "polite" }), fields = h("div"), pv = h("div"), tel = h("input", { type: "tel", placeholder: "05XXXXXXXX", dir: "ltr", "aria-label": "رقم التجربة" });
-  async function count() { try { const a = await api.db("audience", { tag: tag.value }); aud.textContent = `ستصل إلى ${nf(a.eligible)} عميل. مستبعدون: ${nf(a.no_consent)} بلا موافقة، ${nf(a.opted_out)} أوقفوا الرسائل. الرسوم التقريبية ${nf(Math.round(a.eligible * 0.2159))} ريال قبل الضريبة بسعر أكتوبر 2026.`; } catch (e) { aud.textContent = e.message; } }
+  const tag = h("select", { onchange: count }, h("option", { value: "" }, "كل العملاء"), cl.tags.map(x => h("option", { value: x }, x))), spread = h("select", {}, h("option", { value: "" }, "مباشر، والصفحة مفتوحة"), h("option", { value: "auto" }, "تلقائي، خلال مدة أحددها"), h("option", { value: "gap" }, "تلقائي، فاصل ثابت بين كل رسالة")), durN = h("input", { type: "number", min: 1, max: 168, value: 5, "aria-label": "المدة", style: "width:110px;display:inline-block;margin:0" }), durU = h("select", { "aria-label": "وحدة المدة", style: "width:auto;display:inline-block;margin:0" }, h("option", { value: 1 }, "ساعة"), h("option", { value: 24 }, "يوم")), durHint = h("p.mut.sm", { "aria-live": "polite" }), durR = h("div", {}, h("b", {}, "أرسل خلال"), h(".row", { style: "margin:4px 0" }, durN, durU)), gapN = h("input", { type: "range", min: 10, max: 60, step: 5, value: 10, "aria-label": "الفاصل بالثواني", style: "width:100%;padding:0;border:0" }), gapV = h("b", {}), gapR = h("div", {}, h("b", {}, "بين كل رسالة والتي بعدها: "), gapV, gapN), durL = h("div", { hidden: true, style: "margin-bottom:14px" }, durR, gapR, durHint), hrs = h("select", {}, h("option", { value: "" }, "في أي وقت، ليلًا ونهارًا"), h("option", { value: "1" }, "من 10 صباحًا إلى 11 مساءً فقط")), hrsL = h("label", { hidden: true }, "ساعات الإرسال", hrs), aud = h("p.mut", { "aria-live": "polite" }), fields = h("div"), pv = h("div"), tel = h("input", { type: "tel", placeholder: "05XXXXXXXX", dir: "ltr", "aria-label": "رقم التجربة" });
+  let reach = 0;
+  const hours = () => Number(durN.value) * Number(durU.value);
+  const okHours = n => Number.isInteger(n) && n >= 1 && n <= 168;
+  function hint() {
+    const g = Number(gapN.value); gapV.textContent = `${nf(g)} ${g === 10 ? "ثوانٍ" : "ثانية"}`;
+    if (spread.value === "gap") {
+      const h0 = reach * g / 3600, tot = hrs.value === "1" ? h0 * 24 / 13 : h0;
+      durHint.textContent = `${nf(reach)} عميل تحتاج نحو ${h0 < 1 ? `${nf(Math.max(1, Math.ceil(h0 * 60)))} دقيقة` : tot < 48 ? durText(Math.ceil(tot) === 24 ? 24 : Math.ceil(tot)) : durText(Math.ceil(tot / 24) * 24)}${hrs.value === "1" && h0 > 13 ? " مع توقف الليل" : ""}.`; return;
+    }
+    const n = hours(); if (!okHours(n)) { durHint.textContent = "اختر مدة من ساعة إلى أسبوع."; return; }
+    const act = hrs.value === "1" ? (n >= 24 ? n * 13 / 24 : Math.min(n, 13)) : n, rate = reach / (act * 60);
+    durHint.textContent = rate > 130 ? `المدة قصيرة لـ ${nf(reach)} عميل. اختر ${durText(Math.ceil(reach / 7800))} على الأقل.` : `خلال ${durText(n)}، بمعدل ${rate < 1 ? `${nf(Math.max(1, Math.round(rate * 60)))} رسالة في الساعة` : `${nf(Math.ceil(rate))} رسالة في الدقيقة`} تقريبًا.`;
+  }
+  async function count() { try { const a = await api.db("audience", { tag: tag.value }); reach = a.eligible; hint(); aud.textContent = `ستصل إلى ${nf(a.eligible)} عميل. مستبعدون: ${nf(a.no_consent)} بلا موافقة، ${nf(a.opted_out)} أوقفوا الرسائل. الرسوم التقريبية ${nf(Math.round(a.eligible * 0.2159))} ريال قبل الضريبة بسعر أكتوبر 2026.`; } catch (e) { aud.textContent = e.message; } }
   const draw = () => pv.replaceChildren(preview(t, val, url));
   function pick() {
     t = ts[tpl.value]; if (!t || unsupported(t)) { t = null; fields.replaceChildren(); pv.replaceChildren(); return; } val = {}; url = TPL_IMG[t.name] ?? "";
@@ -295,14 +310,17 @@ async function newCampaign() {
     draw();
   }
   const build = () => {
+    if (spread.value === "auto" && !okHours(hours())) throw new Error("اختر مدة إرسال من ساعة إلى أسبوع");
+    if (spread.value === "auto" && reach / (hours() * 60) > 130) throw new Error("المدة قصيرة لهذا العدد. اختر مدة أطول");
     if (!t) throw new Error("اختر قالبًا"); const media = comp(t, "HEADER"), need = media && media.format !== "TEXT", keys = vars(comp(t, "BODY")?.text);
     if (keys.some(k => !val[k]?.trim())) throw new Error("املأ كل متغيرات القالب"); if (need && !/^https:\/\//.test(url)) throw new Error("أضف رابط الملف ويبدأ بـ https");
-    return { name: name.value, template_name: t.name, template_lang: t.language, body_text: comp(t, "BODY")?.text ?? "", params: keys.map(k => ({ key: k, value: val[k] })), named_params: t.parameter_format === "NAMED", header_type: need ? media.format.toLowerCase() : null, header_url: need ? url : null, tag: tag.value, spread_hours: spread.value, daytime: hrs.value === "1" };
+    return { name: name.value, template_name: t.name, template_lang: t.language, body_text: comp(t, "BODY")?.text ?? "", params: keys.map(k => ({ key: k, value: val[k] })), named_params: t.parameter_format === "NAMED", header_type: need ? media.format.toLowerCase() : null, header_url: need ? url : null, tag: tag.value, spread_hours: spread.value === "auto" ? hours() : "", gap_seconds: spread.value === "gap" ? Number(gapN.value) : "", daytime: hrs.value === "1" };
   };
-  spread.onchange = () => { hrsL.hidden = !spread.value; };
+  spread.onchange = () => { hrsL.hidden = durL.hidden = !spread.value; durR.hidden = spread.value !== "auto"; gapR.hidden = spread.value !== "gap"; hint(); };
+  gapN.oninput = durN.oninput = durU.onchange = hrs.onchange = hint;
   tpl.value = ts.findIndex(x => !unsupported(x)); pick(); count();
   $("#main").replaceChildren(head("حملة جديدة", h("button.btn.ghost", { onclick: () => go("campaigns") }, "رجوع")), h(".two", {},
-    h(".card", {}, h("label", {}, "اسم الحملة", name), h("label", {}, "القالب", tpl), fields, h("label", {}, "ترسل إلى", tag), h("label", {}, "طريقة الإرسال", spread), hrsL, aud, h("br"),
+    h(".card", {}, h("label", {}, "اسم الحملة", name), h("label", {}, "القالب", tpl), fields, h("label", {}, "ترسل إلى", tag), h("label", {}, "طريقة الإرسال", spread), durL, hrsL, aud, h("br"),
       h("button.btn", { onclick: e => busy(e.currentTarget, async () => { if (!name.value.trim()) throw new Error("اكتب اسم الحملة"); const r = await api.db("campaign_create", build()); toast(`حُفظت الحملة لـ ${nf(r.recipients)} عميل. لم يبدأ الإرسال بعد.`); go("campaigns"); }) }, "حفظ الحملة")),
     h("div", {}, pv, h(".card", { style: "margin-top:16px" }, h("h2", {}, "جرّب على جوالك أولًا"), h(".row", {}, tel, h("button.btn.ghost", { onclick: e => busy(e.currentTarget, async () => { const p = normPhone(tel.value); if (!p) throw new Error("رقم غير صالح"); await api.wa("test", { phone: p, campaign: build() }); toast("أُرسلت رسالة التجربة."); }) }, "إرسال تجربة"))))));
 }
@@ -372,7 +390,7 @@ function demoApi() {
     contacts_import: p => { let a = 0, u = 0; for (const r of p.rows) { const ph = normPhone(r.phone), x = cs.find(c => c.phone === ph); if (x) { u++; x.consent ||= p.consent; if (p.tag && !x.tags.includes(p.tag)) x.tags.push(p.tag); } else { a++; cs.unshift({ id: cs.length + 1, name: r.name, phone: ph, tags: p.tag ? [p.tag] : [], consent: p.consent, opted_out_at: null }); } } return { added: a, updated: u, invalid: 0, opted_out: 0 }; },
     contact_optout: p => { cs.find(c => c.id === p.id).opted_out_at = ago(0); },
     audience: p => { const f = el(p.tag); return { eligible: f.filter(good).length, no_consent: f.filter(c => !c.consent && !c.opted_out_at).length, opted_out: f.filter(c => c.opted_out_at).length }; },
-    campaign_create: p => { const n = el(p.tag).filter(good).length; cps.unshift({ ...zero, id: cps.length + 1, name: p.name, tag: p.tag, status: "ready", spread_hours: Number(p.spread_hours) || null, created_at: ago(0), total: n, queued: n }); return { recipients: n }; },
+    campaign_create: p => { const n = el(p.tag).filter(good).length; cps.unshift({ ...zero, id: cps.length + 1, name: p.name, tag: p.tag, status: "ready", spread_hours: Number(p.spread_hours) || (p.gap_seconds ? 1 : null), gap_seconds: p.gap_seconds || null, created_at: ago(0), total: n, queued: n }); return { recipients: n }; },
     campaigns_list: () => structuredClone(cps), campaign_set_status: p => { Object.assign(cps.find(c => c.id === p.id), { status: p.status, starts_at: p.starts_at === "now" ? null : p.starts_at, pause_reason: null }); },
     campaign_failures: () => [{ name: nm[3], phone: cs[3].phone, error: "131026: تعذر التسليم (مثال)" }, { name: nm[5], phone: cs[5].phone, error: "131049: حد الرسائل التسويقية للعميل (مثال)" }],
     inbox: () => th.map(t => ({ ...t, preview: t.messages.at(-1).body, last_message_at: t.messages.at(-1).created_at })), thread: p => { const t = th.find(x => x.id === p.id); t.unread = 0; return structuredClone(t); }, settings_save: p => { lim = p.daily_limit; }
