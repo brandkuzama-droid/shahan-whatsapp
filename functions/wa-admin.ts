@@ -182,10 +182,14 @@ const actions: Record<string, { admin: boolean; run: (b: any, uid: string) => Pr
         ...(b.body.includes("{{1}}") ? { example: { body_text: [["محمد"]] } } : {}),
       }];
       if (b.image) components.unshift({ type: "HEADER", format: "IMAGE", example: { header_handle: [await imageHandle(b.image)] } });
+      const footer = String(b.footer ?? "").trim();
+      if (footer.length > 60) throw new UserError("التذييل 60 حرفًا كحد أقصى");
+      if (footer) components.push({ type: "FOOTER", text: footer });
       const buttons: any[] = [];
       if (b.url) buttons.push({ type: "URL", text: b.url_text || "التفاصيل", url: b.url });
-      buttons.push({ type: "QUICK_REPLY", text: "إيقاف الرسائل" });
-      components.push({ type: "BUTTONS", buttons });
+      // طريقة إيقاف واحدة على الأقل: سطر في التذييل، وإلا فالزر
+      if (!/[إا]يقاف/.test(footer)) buttons.push({ type: "QUICK_REPLY", text: "إيقاف الرسائل" });
+      if (buttons.length) components.push({ type: "BUTTONS", buttons });
       const r = await graph(`${env("WA_WABA_ID")}/message_templates`, {
         method: "POST", body: JSON.stringify({ name: b.name, language: "ar", category: "MARKETING", components }),
       });
