@@ -55,7 +55,7 @@ td{padding:10px;border-top:1px solid var(--line);vertical-align:middle}
 .phone{background:#e3dccf;border-radius:var(--r);padding:18px}.phone .bt{background:#fff;color:#0a7cc4;text-align:center;border-radius:8px;padding:6px;margin-top:4px;font-size:15px}
 .ph{background:#cfd9d8;border-radius:6px;padding:28px 0;text-align:center;color:var(--mut);margin-bottom:8px;font-size:14px}
 .chat{display:grid;grid-template-columns:300px minmax(0,1fr);height:calc(100vh - 150px);min-height:420px;padding:0;overflow:hidden}
-.list{overflow:auto;border-inline-end:1px solid var(--line)}.list button{display:block;width:100%;text-align:start;background:none;border:0;border-bottom:1px solid var(--line);padding:12px 16px;cursor:pointer}
+.side{display:flex;flex-direction:column;min-height:0;border-inline-end:1px solid var(--line)}.find{padding:10px 12px;border-bottom:1px solid var(--line)}.find input{width:100%;margin-bottom:6px}.list{overflow:auto;flex:1}.list button{display:block;width:100%;text-align:start;background:none;border:0;border-bottom:1px solid var(--line);padding:12px 16px;cursor:pointer}
 .list button:hover,.list button[aria-current=true]{background:var(--soft)}.list .l{display:flex;justify-content:space-between;gap:8px}.list p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .conv{display:flex;flex-direction:column;min-width:0;min-height:0}.conv header{padding:12px 16px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:8px}
 .msgs{flex:1;overflow:auto;padding:16px;background:#f3f1ec;display:flex;flex-direction:column;gap:8px}
@@ -70,7 +70,7 @@ dialog{border:0;border-radius:14px;padding:24px;width:min(520px,calc(100vw - 32p
 @media(max-width:820px){.app{display:block;padding-bottom:70px}nav{position:fixed;inset:auto 0 0;height:auto;flex-direction:row;padding:6px;z-index:5;gap:0}.brand,nav .out{display:none}
 nav button{flex:1;justify-content:center;padding:10px 0;font-size:13px;gap:2px}main{padding:18px 14px}.demo{padding:8px 14px}.two,.chat{grid-template-columns:minmax(0,1fr)}
 .stats{grid-template-columns:1fr 1fr}.stats>div:nth-child(odd){border:0}.stats>div:nth-child(n+3){border-top:1px solid var(--line)}
-.chat{height:calc(100vh - 170px)}.chat.open .list,.chat:not(.open) .conv{display:none}.back,.mob{display:inline-block}#toast{bottom:84px}}
+.chat{height:calc(100vh - 170px)}.chat.open .side,.chat:not(.open) .conv{display:none}.back,.mob{display:inline-block}#toast{bottom:84px}}
 </style>
 </head>
 <body>
@@ -320,20 +320,31 @@ async function newCampaign() {
 /* ---------- المحادثات ---------- */
 let open = null;
 async function inbox() {
-  const list = h(".list"), conv = h(".conv"), chat = h(".card.chat", {}, list, conv); let last = ""; open = null;
-  const load = async () => { const l = await api.db("inbox"); unread = l.filter(c => c.unread).length; drawNav();
-    list.replaceChildren(...(l.length ? l.map(c => h("button", { onclick: () => show(c.id), "aria-current": c.id === open ? "true" : null }, h(".l", {}, h("b", {}, c.name || (c.phone ? "+" + c.phone : "عميل")), c.unread > 0 && h("span.badge", {}, nf(c.unread))), h("p.mut.sm", {}, c.preview || ""), h("span.mut.sm", {}, when(c.last_message_at)))) : [h(".empty", {}, "ستظهر ردود العملاء هنا.")])); };
+  const list = h(".list"), conv = h(".conv"), find = h("input", { type: "search", placeholder: "ابحث بالاسم أو الرقم", "aria-label": "بحث في المحادثات", oninput: () => draw() }), cnt = h("p.mut.sm", { "aria-live": "polite" });
+  const chat = h(".card.chat", {}, h(".side", {}, h(".find", {}, find, cnt), list), conv); let last = "", all = [], ticks = 0, drawn = ""; open = null;
+  const draw = () => {
+    const q = find.value.trim(), num = q.replace(/\D/g, "").replace(/^0/, ""), l = all.filter(c => !q || (c.name || "").includes(q) || (num && (c.phone || "").includes(num)));
+    const key = JSON.stringify([open, q, l]); if (key === drawn) return; drawn = key;
+    cnt.textContent = q ? `${nf(l.length)} نتيجة` : `${nf(all.length)}${all.length >= 1000 ? "+" : ""} محادثة · ${nf(all.filter(c => c.unread).length)} غير مقروءة`;
+    list.replaceChildren(...(l.length ? l.map(c => h("button", { onclick: () => show(c.id), "aria-current": c.id === open ? "true" : null }, h(".l", {}, h("b", {}, c.name || (c.phone ? "+" + c.phone : "عميل")), c.unread > 0 && h("span.badge", {}, nf(c.unread))), h("p.mut.sm", {}, c.preview || ""), h("span.mut.sm", {}, when(c.last_message_at)))) : [h(".empty", {}, q ? "لا توجد نتيجة." : "ستظهر ردود العملاء هنا.")])); };
+  // القائمة كاملة كل دقيقتين تقريبًا، وبينها ما وصل حديثًا فقط
+  const load = async full => {
+    const newest = all[0]?.last_message_at, part = !full && newest && ++ticks % 15;
+    const l = await api.db("inbox", { limit: 1000, ...(part ? { since: new Date(+new Date(newest) - 6e5).toISOString() } : {}) });
+    if (part) { const ids = new Set(l.map(c => c.id)); all = [...l, ...all.filter(c => !ids.has(c.id))].sort((a, b) => new Date(b.last_message_at) - new Date(a.last_message_at)).slice(0, 1000); } else all = l;
+    unread = all.filter(c => c.unread).length; drawNav(); draw();
+  };
   async function show(id, quiet) {
     if (!quiet) { open = id; last = ""; } const t = await api.db("thread", { id }).catch(e => (quiet || toast(e.message, true), null)); if (!t || open !== id) return;
     chat.classList.add("open"); const key = JSON.stringify([t.messages, t.can_reply, t.opted_out_at]); if (key === last) return; last = key;
     const old = conv.querySelector("form input"), draft = quiet ? old?.value ?? "" : "", focus = document.activeElement === old && old;
     const inp = h("input", { placeholder: "اكتب ردك", value: draft, "aria-label": "الرد", maxLength: 4000 }), sbtn = h("button.btn", {}, "إرسال");
     const box = h(".msgs", {}, t.messages.map(m => h(".bubble." + (m.direction === "in" ? "in" : "outm"), {}, m.body, h("small", {}, when(m.created_at) + (m.direction === "out" ? " · " + ({ accepted: "أُرسلت", sent: "أُرسلت", delivered: "وصلت", read: "قُرئت", failed: "لم تصل" }[m.status] ?? "") : "")))));
-    conv.replaceChildren(h("header", {}, h("div", {}, h("b", {}, t.name || "عميل"), h("br"), phoneEl(t.phone), t.opted_out_at && h("span.tag.b", { style: "margin-inline-start:8px" }, "أوقف الرسائل")), h("button.btn.ghost.back", { onclick: () => { open = null; chat.classList.remove("open"); } }, "رجوع")), box,
+    conv.replaceChildren(h("header", {}, h("div", {}, h("b", {}, t.name || "عميل"), h("br"), phoneEl(t.phone), t.opted_out_at && h("span.tag.b", { style: "margin-inline-start:8px" }, "أوقف الرسائل")), h("button.btn.ghost.back", { onclick: () => { open = null; chat.classList.remove("open"); draw(); } }, "رجوع")), box,
       t.can_reply ? h("form", { onsubmit: e => { e.preventDefault(); busy(sbtn, async () => { if (!inp.value.trim()) return; await api.wa("reply", { id, text: inp.value }); inp.value = ""; await show(id, true); }); } }, inp, sbtn) : h("p.mut.sm", { style: "padding:12px 16px" }, "مرت 24 ساعة على آخر رسالة من العميل. يمكنك الرد عندما يراسلك مجددًا."));
-    box.scrollTop = box.scrollHeight; if (focus) inp.focus(); if (!quiet) load().catch(() => {});
+    box.scrollTop = box.scrollHeight; if (focus) inp.focus(); if (!quiet) { const c = all.find(x => x.id === id); if (c) c.unread = 0; unread = all.filter(x => x.unread).length; drawNav(); draw(); }
   }
-  await load(); conv.append(h(".empty", {}, "اختر محادثة."));
+  await load(true); conv.append(h(".empty", {}, "اختر محادثة."));
   every(8000, async () => { await load(); if (open) await show(open, true); });
   return [head("المحادثات"), chat];
 }
